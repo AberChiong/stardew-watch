@@ -2,8 +2,8 @@
   <img src="docs/assets/logo.png" alt="stardew-watch logo" width="112" />
 </p>
 <h1 align="center">stardew-watch</h1>
-<p align="center">为星露谷联机农场搭一台常开小私服，让 AI 房主陪你干活，随时用手机看农场。</p>
-<p align="center"><strong>简体中文</strong> · <a href="README.en.md">English</a></p>
+<p align="center">Run a 24/7 Stardew Valley co-op server with an AI host and a mobile-friendly web dashboard.</p>
+<p align="center"><strong>English</strong> · <a href="README.zh-CN.md">简体中文</a></p>
 
 <p align="center">
   <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/License-MIT-28634e"></a>
@@ -14,187 +14,187 @@
 </p>
 
 <p align="center">
-  <a href="#用前先看">用前先看</a> · <a href="#功能亮点">功能亮点</a> · <a href="#实机预览">实机预览</a> · <a href="#快速启动">快速启动</a> · <a href="#ai-token-消耗实测">Token 实测</a> · <a href="#联机方式怎么选">联机方式</a> · <a href="#客户端模组推荐">客户端模组</a> · <a href="#路线图">路线图</a>
+  <a href="#before-you-start">Before You Start</a> · <a href="#highlights">Highlights</a> · <a href="#preview">Preview</a> · <a href="#quick-start">Quick Start</a> · <a href="#measured-ai-token-usage">Token Usage</a> · <a href="#choosing-a-connection-method">Connectivity</a> · <a href="#recommended-client-mods">Client Mods</a> · <a href="#roadmap">Roadmap</a>
 </p>
 
 <br>
 
-## 用前先看
+## Before You Start
 
-嗨老乡，鹈鹕镇的小伙伴们知道你在大城市里受苦了，都坐着公交车来接你回家。
+Hey farmer — the folks in Pelican Town heard you've been grinding in the big city and sent the bus to bring you home.
 
-本项目帮你用极低资源跑起一台 7×24 星露谷联机私服，带 AI 房主和网页面板。动手前先确认：
+This project lets you run a lightweight 24/7 Stardew Valley dedicated server with an AI co-op host and web dashboard. A few quick heads-ups first:
 
-1. **硬件**：一台 x86_64 常开机器，如 x86 NAS、N100 小主机、闲置旧电脑或云服务器；不支持 ARM64 原生运行。Windows 下折腾 Docker 成本较高，熟悉 WSL2 可尝试。
-2. **省心玩法**：熟悉 Vibe Coding 的话，直接把仓库丢给你的 AI Agent 照着部署和排错就行。
-3. **手动部署**：需要一点 Docker 基础和耐心。
-4. **免责说明**：约 90% 代码由 Vibe Coding 辅助完成，遇到 Bug 可先让 Agent 帮忙定位，作者也会不定期看 Issue。
+1. **Hardware**: An always-on x86_64 machine such as an x86 NAS, N100 mini PC, spare PC, or cloud VPS; no native ARM64 support. Docker on Windows adds friction, though WSL2 works if you know it.
+2. **Easy mode**: If you use Vibe Coding tools, hand this repo straight to your AI agent to deploy and troubleshoot.
+3. **Manual setup**: Requires basic Docker familiarity and a little patience.
+4. **Disclaimer**: Roughly 90% of this codebase was built with Vibe Coding assistance. If you hit a bug, try having your agent investigate first — I also check Issues periodically.
 
 <br>
 
-## 功能亮点
+## Highlights
 
-- **7×24 常开，没人自动暂停**：最后一位玩家下线后，ALOS 冻结时间并降帧省电，错峰上线也不怕错过收获季。
-- **AI 房主陪玩又干活**：默认条件下会自己规划工作，聊天下指令能查攻略、跟队下矿；大额花费需审批，整理箱子默认上锁。
-- **Dashboard v3.0 手机直连**：朋友点「游客进入」即可免密查图鉴、画农场草图；管理操作仅限管理员。
+- **24/7 uptime, pauses when empty**: When the last player logs off, ALOS freezes in-game time and throttles rendering to save power. Friends can drop in anytime without missing harvests.
+- **Autonomous AI host & helper**: By default the AI plays on its own and plans chores. Ask it in chat to look up guides or join you in the mines; large purchases need approval, and chest sorting is locked by default.
+- **Dashboard v3.0 for desktop & mobile**: Friends can click Guest for password-free wiki lookups and farm blueprint drafting. Admin actions stay behind the admin password.
 
-| 面板 | 功能 |
+| Tab | What it does |
 | --- | --- |
-| **实况** | 在线状态、花钱审批、快速 SL 存档切换 |
-| **记忆** | 查看和编辑 AI 跨天保留的规矩、事实与待办 |
-| **规划** | 种植收益计算、实时仓库与整理模拟、农场草图 |
-| **图鉴** | 收集进度、村民喜好、技能精通、节日日历 |
-| **运维** | 聊天记录、日志、自动备份下载、SMAPI 控制台 |
+| **Live** | Online status, spending approvals, quick save/load |
+| **Memory** | View and edit AI rules, facts, and cross-day to-dos |
+| **Planner** | Crop profit calculator, live chest organizer, farm blueprints |
+| **Wiki** | Collection progress, NPC gifts, skills, festival calendar |
+| **Ops** | Chat history, logs, backup downloads, SMAPI console |
 
 <br>
 
-## 实机预览
+## Preview
 
-![Dashboard v3.0 面板演示](docs/assets/dashboard-demo.gif)
+![Dashboard v3.0 demo](docs/assets/dashboard-demo.gif)
 
-<p align="center"><sub>依次展示实况、记忆、种植计算与 PK、探索速查、主大陆地图、实时仓库与整理模拟、农场草图、图鉴与运维。游戏内 AI 伙伴实机 GIF 即将补充。</sub></p>
-
-<br>
-
-## 架构
-
-![stardew-watch 架构图](docs/assets/architecture.svg)
-
-<p align="center"><sub>游戏走 UDP 24642，面板走 HTTP 8090；游戏本体、AI 房主与面板打包在同一个容器里。</sub></p>
+<p align="center"><sub>Live Overview, Memory & Rules, Crop Calculator & PK, Exploration Checklists, Town Map, Live Chest Organizer, Farm Blueprints, Encyclopedia, and Ops. An in-game AI companion GIF is coming soon.</sub></p>
 
 <br>
 
-## 快速启动
+## Architecture
 
-先在 x86_64 机器装好 Docker 和 Compose v2，并自备正版 Stardew Valley 1.6。没装 Docker 请先看[部署指南](docs/quick-start.md)。
+![stardew-watch architecture](docs/assets/architecture.svg)
 
-**1. 拉取代码**
+<p align="center"><sub>Game traffic uses UDP 24642 and the dashboard uses HTTP 8090. Game server, AI host, and dashboard share one container.</sub></p>
+
+<br>
+
+## Quick Start
+
+Prepare an x86_64 machine with Docker and Compose v2 installed, plus a legal copy of Stardew Valley 1.6. Need help installing Docker? See the [Deployment Guide](docs/quick-start.en.md).
+
+**1. Clone the repository**
 
 ```bash
 git clone https://github.com/AberChiong/stardew-watch.git
 ```
 
-**2. 初始化配置**
+**2. Initialize directories and config**
 
 ```bash
 cd stardew-watch/deploy && ./init.sh
 ```
 
-**3. 编辑 `.env`**（必填 `DASHBOARD_PASSWORD`、`VNC_PASSWORD`，开 AI 再填 `LLM_API_KEY`）
+**3. Edit `.env`** (set `DASHBOARD_PASSWORD` and `VNC_PASSWORD`; add `LLM_API_KEY` to enable the AI host)
 
 ```bash
 nano .env
 ```
 
-**4. 一键构建并开服**
+**4. Build and start**
 
 ```bash
 docker compose up -d --build
 ```
 
-- 首次启动会自动编好 6 个核心 Mod、新建农场并补齐 3 间联机小屋，2 vCPU 纯 CPU 实测空闲仅占约 11% CPU。
-- 浏览器打开 `http://<服务器IP>:8090` 进面板；游戏里点「合作模式 → 加入局域网游戏」填地址即可开玩。
-- Intel 核显加速、进阶配置与排错见[部署指南](docs/quick-start.md)。
+- First launch compiles all 6 core mods, creates a farm save automatically, and builds 3 starting cabins (~11% idle CPU on 2 vCPU).
+- Open `http://<server-ip>:8090` for the dashboard. In-game, choose Co-op → Join LAN Game and enter the server address.
+- Intel iGPU acceleration, advanced options, and troubleshooting are in the [Deployment Guide](docs/quick-start.en.md).
 
 <br>
 
-## AI Token 消耗实测
+## Measured AI Token Usage
 
-| 场景 | 活跃时长 | 输入 / 输出 | 缓存命中 |
+| Sample | Active Play | Input / Output | Cache Hit |
 | --- | --- | --- | --- |
-| **连续 10 天联机** | 23.4 小时 | 89.3M / 876K | 60.6% |
-| **单晚联机（343 步）** | 1.9 小时 | 10.5M / 115K | 76.0% |
-| **无人挂机** | 任意 | 0 | — |
+| **10-day run** | 23.4 h | 89.3M / 876K | 60.6% |
+| **Single evening (343 steps)** | 1.9 h | 10.5M / 115K | 76.0% |
+| **Server idle** | Any | 0 | — |
 
 > [!TIP]
-> 取自作者自用服近 1 个月真实记录，累计活跃 68.9 小时，折合未命中缓存输入约 1.3M–1.5M/小时。内置每日上限 `token-budget.json`（默认 2,000 次 / 50M），控制台 `dsai_tokens` 可查实时命中率；留空 `LLM_API_KEY` 也可纯开服。
+> Measured from a real 1-month co-op server (68.9 active hours, ~1.3M–1.5M uncached input tokens/hour). Includes a daily cap in `token-budget.json` (default 2,000 reqs / 50M) and `dsai_tokens` console stats; leave `LLM_API_KEY` blank for 0 token usage.
 
 <br>
 
-## 替换成你自己的存档
+## Using Your Own Save
 
-想自选地图、起农场名或搬老存档，先在本机合作模式建好档睡一晚保存，按 4 步换进去：
+Want a specific farm map, custom name, or existing save? Prep it locally in Co-op mode, sleep once to save, then swap it in:
 
-**1. 停服**（在 `deploy/` 目录）
+**1. Stop the server** (from `deploy/`)
 
 ```bash
 docker compose stop stardew
 ```
 
-**2. 拷存档**：把整个存档目录复制到 `deploy/Saves/<存档目录名>/`（Windows 路径 `%APPDATA%\StardewValley\Saves`，macOS/Linux 路径 `~/.config/StardewValley/Saves/`）。
+**2. Copy your save**: Copy the entire save folder to `deploy/Saves/<SaveFolderName>/` (Windows: `%APPDATA%\StardewValley\Saves`; macOS/Linux: `~/.config/StardewValley/Saves/`).
 
-**3. 改 `.env`**：填入 `SAVE_NAME=<存档目录名>`（不想自动补小屋可顺手设 `STARTING_CABINS=0`）
+**3. Update `.env`**: Set `SAVE_NAME=<SaveFolderName>` (set `STARTING_CABINS=0` to skip auto-built cabins).
 
 ```bash
 nano .env
 ```
 
-**4. 重建生效**
+**4. Recreate the container**
 
 ```bash
 docker compose up -d --force-recreate stardew
 ```
 
 > [!NOTE]
-> AI 会抢占房主存档，目前暂不支持拷贝房主数据，替换新档后重新创建联机角色即可。
+> The AI takes over the host farmer slot, and copying host farmer data isn't supported yet — just create a new farmhand character when joining a swapped save.
 
 <br>
 
-## 联机方式怎么选
+## Choosing a Connection Method
 
-| 方式 | 适用设备 | 特点 |
+| Method | Host Setup | Highlights |
 | --- | --- | --- |
-| **UU 云联机** | Windows Docker / 镜像网络 WSL2 | 朋友零配置进房，玩家门槛最低 |
-| **异地组网** | x86 NAS / Linux 小主机 / 软路由 | 推荐 Tailscale、EasyTier，免公网 IP 且稳定 |
-| **内网穿透** | 无公网 IP 的 NAS / 小主机 | 推荐樱花穿透 SakuraFrp，需支持 UDP 24642 |
-| **公网 IP 直连** | 国内 VPS / 公网家宽 | 朋友免装软件，放行 UDP 24642 即可 |
+| **UU Cloud Co-op** | Windows Docker / mirrored WSL2 | Zero network setup for friends, lowest barrier |
+| **Mesh VPN** | x86 NAS / Linux mini PC / soft router | Tailscale or EasyTier, no public IP needed |
+| **FRP Relay** | Home NAS / mini PC behind NAT | SakuraFrp works well, needs UDP 24642 |
+| **Direct Public IP** | Cloud VPS / public home broadband | Zero extra apps for friends, open UDP 24642 |
 
 > [!TIP]
-> 海外 VPS 面板能开但游戏超时，通常是跨国 UDP 24642 被运营商或代理拦截，优先换国内机或改走异地组网。详情见[联机说明](docs/quick-start.md#5-联机方式怎么选)。
+> If a cross-border VPS loads TCP 8090 but game joins time out, your ISP or proxy is likely dropping UDP 24642. Prefer a local VPS or Mesh VPN. See [connection details](docs/quick-start.en.md#5-choosing-a-connection-method).
 
 <br>
 
-## 客户端模组推荐
+## Recommended Client Mods
 
-前三项仅装在玩家客户端，服务器已自带 ConsoleCommands 和 SaveBackup。安装方式见[客户端模组指南](docs/recommended-client-mods.md)。
+The first three are client-side only; ConsoleCommands and SaveBackup are already bundled on the server. See [Recommended Client Mods](docs/recommended-client-mods.md).
 
-| 模组 | 用途 | 获取 / N网编号 |
+| Mod | Purpose | Source / Nexus ID |
 | --- | --- | --- |
-| **InputMethodFix** | 改善游戏内中文输入体验 | [Nexus #35313](https://www.nexusmods.com/stardewvalley/mods/35313) |
-| **UIInfoSuite2** | 提示每日运气、生日与作物生长 | [Nexus #7098](https://www.nexusmods.com/stardewvalley/mods/7098) · [GitHub](https://github.com/Annosz/UIInfoSuite2) |
-| **sv-hp-bar** | 战斗时显示怪物血量 | [GitHub (mk-gg/hp-bars)](https://github.com/mk-gg/hp-bars) |
-| **ConsoleCommands** | 本机 SMAPI 控制台调试 | [SMAPI 内置](https://smapi.io/) |
-| **SaveBackup** | 自动备份本地存档 | [SMAPI 内置](https://smapi.io/) |
+| **InputMethodFix** | Better CJK/IME input in-game | [Nexus #35313](https://www.nexusmods.com/stardewvalley/mods/35313) |
+| **UIInfoSuite2** | Daily luck, birthdays & crop growth HUD | [Nexus #7098](https://www.nexusmods.com/stardewvalley/mods/7098) · [GitHub](https://github.com/Annosz/UIInfoSuite2) |
+| **sv-hp-bar** | Monster HP bars in combat | [GitHub (mk-gg/hp-bars)](https://github.com/mk-gg/hp-bars) |
+| **ConsoleCommands** | Local SMAPI debug console | [Bundled with SMAPI](https://smapi.io/) |
+| **SaveBackup** | Automatic local save backups | [Bundled with SMAPI](https://smapi.io/) |
 
 <br>
 
-## 路线图
+## Roadmap
 
-- **Phase 1 · 当前**：7×24 专用服 + AI 房主 + Dashboard v3.0。
-- **Phase 2 · 探索**：参考 [game-sidekick](https://github.com/dy0000/game-sidekick)，做免 Docker 轻量版、单机拉多个 AI 伙伴陪玩。
-- **Phase 3 · 构想**：借鉴 Unlimited Players、PerPlayerFarm、Multiple Player Farms，做超过 8 人的鹈鹕镇社区服，共享小镇、自由或结婚组队、每队独立农场与共享钱包。
+- **Phase 1 · Current**: 24/7 dedicated server + AI co-op host + Dashboard v3.0.
+- **Phase 2 · Planned**: Inspired by [game-sidekick](https://github.com/dy0000/game-sidekick) — a lightweight non-Docker mode where you host locally with multiple AI companions.
+- **Phase 3 · Concept**: Inspired by Unlimited Players, PerPlayerFarm, and Multiple Player Farms — large 8+ player Pelican Town community servers with a shared town, optional/marriage-based teams, and per-team farms with shared wallets.
 
 <br>
 
-## 开源与致谢
+## Credits
 
-这是作者的第一个开源项目，欢迎看[贡献指南](CONTRIBUTING.md)一起完善。原创部分采用 [MIT 许可](LICENSE)，不分发游戏本体或提取素材，详见[第三方许可与致谢](THIRD_PARTY_LICENSES.md)。
+This is my first open-source project — see [CONTRIBUTING.md](CONTRIBUTING.md) if you'd like to help improve it. Original code is licensed under the [MIT License](LICENSE); no game files or extracted assets are distributed here. See [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md) for full terms.
 
-感谢 [BlindWhaleFarmer](https://github.com/Darianliu23/dsh-stardew-blind-whale-farmer)（MIT）、[ALOS](https://github.com/Lixeer/ValleyServer/tree/main/Mods/ALOS)（Apache-2.0）、[ValleyServer](https://github.com/Lixeer/ValleyServer) 和 [SMAPI](https://github.com/Pathoschild/SMAPI)；也感谢 [InputMethodFix](https://www.nexusmods.com/stardewvalley/mods/35313)、[UIInfoSuite2](https://www.nexusmods.com/stardewvalley/mods/7098)（网页面板核心灵感）、[sv-hp-bar](https://github.com/mk-gg/hp-bars)、[ConsoleCommands](https://smapi.io/) 与 [SaveBackup](https://smapi.io/) 的作者们。
+Thanks to [BlindWhaleFarmer](https://github.com/Darianliu23/dsh-stardew-blind-whale-farmer) (MIT), [ALOS](https://github.com/Lixeer/ValleyServer/tree/main/Mods/ALOS) (Apache-2.0), [ValleyServer](https://github.com/Lixeer/ValleyServer), and [SMAPI](https://github.com/Pathoschild/SMAPI), plus the authors of [InputMethodFix](https://www.nexusmods.com/stardewvalley/mods/35313), [UIInfoSuite2](https://www.nexusmods.com/stardewvalley/mods/7098) (core inspiration for the web dashboard), [sv-hp-bar](https://github.com/mk-gg/hp-bars), [ConsoleCommands](https://smapi.io/), and [SaveBackup](https://smapi.io/).
 
 <br>
 
 <details>
-<summary>开发者构建与模组更新说明</summary>
+<summary>Developer build & mod update notes</summary>
 
-从仓库根目录手动构建镜像：
+Build the image manually from the repo root:
 
 ```bash
 docker build -f deploy/Dockerfile --target runtime -t stardew-watch:latest .
 ```
 
-核显版把 `--target runtime` 改为 `--target igpu`，标签改为 `stardew-watch:igpu`。支持 `--build-arg` 覆盖 `BASE_IMAGE`、`VALLEY_SERVER_REPO`、`VALLEY_SERVER_REF`（默认 `main`）。
+For Intel iGPU, change `--target runtime` to `--target igpu` and tag as `stardew-watch:igpu`. Optional `--build-arg` overrides: `BASE_IMAGE`, `VALLEY_SERVER_REPO`, and `VALLEY_SERVER_REF` (default `main`).
 
-面板和秘书代码随镜像打包，改完在 `deploy/` 重跑 `docker compose up -d --build` 即可。更新模组时先停服、备份移出旧目录，重启后再合并自己的配置。
+Dashboard and secretary code are baked into the image — rebuild with `docker compose up -d --build` in `deploy/`. Existing mod folders are not overwritten on rebuild; back up and move out a mod folder before restarting to pull a newer build, then merge your config back.
 
 </details>
