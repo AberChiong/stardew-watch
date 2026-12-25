@@ -9,7 +9,7 @@
 | [ValleyServer](https://github.com/Lixeer/ValleyServer) / [lixeer/valley-server](https://hub.docker.com/r/lixeer/valley-server) | 感谢提供容器运行环境。上游项目代码采用 Apache-2.0，Compose 引用外部镜像。镜像内各组件及游戏内容受各自条款约束。 |
 | [SMAPI](https://github.com/Pathoschild/SMAPI) | 模组加载与控制台支持，遵循上游 [LGPL-3.0](https://github.com/Pathoschild/SMAPI/blob/develop/LICENSE.txt)。 |
 
-感谢 InputMethodFix 的中文输入支持、sv-hp-bar 的战斗提示，以及 SMAPI 团队维护的 ConsoleCommands 和 SaveBackup。特别感谢 UIInfoSuite2 的游戏内 HUD，它是网页面板信息设计的核心灵感来源。以上五项仅作[客户端推荐](docs/recommended-client-mods.md)，仓库未随附，许可归各自上游。
+感谢 [InputMethodFix](https://www.nexusmods.com/stardewvalley/mods/35313)（Nexus #35313）的中文输入支持、[sv-hp-bar](https://github.com/mk-gg/hp-bars) 的战斗提示，以及 SMAPI 团队维护的 [ConsoleCommands](https://smapi.io/) 和 [SaveBackup](https://smapi.io/)。特别感谢 [UIInfoSuite2](https://www.nexusmods.com/stardewvalley/mods/7098)（Nexus #7098 · [GitHub](https://github.com/Annosz/UIInfoSuite2)）的游戏内 HUD，它是网页面板信息设计的核心灵感来源。以上五项仅作[客户端推荐](docs/recommended-client-mods.md)，仓库未随附，许可归各自上游。
 
 ## 版权边界
 

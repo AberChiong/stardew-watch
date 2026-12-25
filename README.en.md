@@ -86,6 +86,12 @@ docker compose up -d --build
 - Open `http://<server-ip>:8090` for the dashboard. In-game, go to **Co-op → Join LAN Game** and enter the server address.
 - Intel iGPU acceleration, advanced options, and troubleshooting are in the [Deployment Guide](docs/quick-start.en.md).
 
+## AI Token Usage & Cost
+
+- **0 tokens when empty**: Once the last player leaves, the world freezes and the AI stops making LLM calls — no idle token burn.
+- **Typical usage**: The AI takes one step every 10–20 seconds (~`10k–14k` input tokens per step, mostly cache-friendly fixed prompts & tool definitions, plus a few hundred output tokens). Active co-op uses roughly `1–2M` input tokens per hour (typically a few cents to ~$0.30/evening with DeepSeek cache-hit pricing; actual cost depends on your chosen model).
+- **Budget guardrails**: View daily usage in the dashboard or run `dsai_tokens` in the SMAPI console to check cache hit rate. A built-in daily cap ledger (`token-budget.json`, default 2,000 requests / 50M tokens per day) pauses calls automatically once reached. Leave `LLM_API_KEY` blank to run it purely as a 24/7 server + dashboard.
+
 ## Using Your Own Save
 
 Want a specific farm map, custom farm name, or an existing save? Create or prep it locally in Co-op mode, sleep once to save, then swap it in:
@@ -127,13 +133,13 @@ docker compose up -d --force-recreate stardew
 
 The first three are client-side recommendations only; `ConsoleCommands` and `SaveBackup` are already bundled on the server. See [Recommended Client Mods](docs/recommended-client-mods.md).
 
-| Mod | Purpose |
-| --- | --- |
-| InputMethodFix | Better CJK/IME input in-game |
-| UIInfoSuite2 | Shows daily luck, birthdays, and crop growth HUD |
-| sv-hp-bar | Displays monster HP bars in combat |
-| ConsoleCommands | Local SMAPI debug console |
-| SaveBackup | Automatic local save backups |
+| Mod | Purpose | Source / Nexus ID |
+| --- | --- | --- |
+| InputMethodFix | Better CJK/IME input in-game | [Nexus #35313](https://www.nexusmods.com/stardewvalley/mods/35313) |
+| UIInfoSuite2 | Shows daily luck, birthdays, and crop growth HUD | [Nexus #7098](https://www.nexusmods.com/stardewvalley/mods/7098) · [GitHub](https://github.com/Annosz/UIInfoSuite2) |
+| sv-hp-bar | Displays monster HP bars in combat | [GitHub (`mk-gg/hp-bars`)](https://github.com/mk-gg/hp-bars) |
+| ConsoleCommands | Local SMAPI debug console | [Bundled with SMAPI](https://smapi.io/) |
+| SaveBackup | Automatic local save backups | [Bundled with SMAPI](https://smapi.io/) |
 
 ## Roadmap
 
@@ -145,7 +151,7 @@ The first three are client-side recommendations only; `ConsoleCommands` and `Sav
 
 This is my first open-source project — see [CONTRIBUTING.md](CONTRIBUTING.md) if you'd like to help improve it. Original code is licensed under the [MIT License](LICENSE); no game files or extracted assets are distributed here. See [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md) for full terms.
 
-Thanks to [BlindWhaleFarmer](https://github.com/Darianliu23/dsh-stardew-blind-whale-farmer) (MIT), [ALOS](https://github.com/Lixeer/ValleyServer/tree/main/Mods/ALOS) (Apache-2.0), [ValleyServer](https://github.com/Lixeer/ValleyServer), and [SMAPI](https://github.com/Pathoschild/SMAPI), plus the authors of `InputMethodFix`, `UIInfoSuite2` (core inspiration for the web dashboard), `sv-hp-bar`, `ConsoleCommands`, and `SaveBackup`.
+Thanks to [BlindWhaleFarmer](https://github.com/Darianliu23/dsh-stardew-blind-whale-farmer) (MIT), [ALOS](https://github.com/Lixeer/ValleyServer/tree/main/Mods/ALOS) (Apache-2.0), [ValleyServer](https://github.com/Lixeer/ValleyServer), and [SMAPI](https://github.com/Pathoschild/SMAPI), plus the authors of [InputMethodFix](https://www.nexusmods.com/stardewvalley/mods/35313), [UIInfoSuite2](https://www.nexusmods.com/stardewvalley/mods/7098) (core inspiration for the web dashboard), [sv-hp-bar](https://github.com/mk-gg/hp-bars), [ConsoleCommands](https://smapi.io/), and [SaveBackup](https://smapi.io/).
 
 <details>
 <summary>Developer build & mod update notes</summary>

@@ -86,6 +86,12 @@ docker compose up -d --build
 - 打开 `http://<服务器IP>:8090` 进面板；游戏里点 **合作模式 → 加入局域网游戏** 填地址即可开玩。
 - Intel 核显加速、进阶配置与排错见[部署指南](docs/quick-start.md)。
 
+## AI Token 消耗参考
+
+- **没人在线 = 0 消耗**：最后一位玩家离开后世界自动冻结、AI 停止请求，不会在无人时白烧 Token。
+- **实测参考**：AI 约每 10–20 秒决策一步，单步约 `10k–14k` 输入 Token（固定系统提示词与工具定义可命中 Prompt Cache 缓存）+ 几百输出 Token；持续联机约每小时 `100–200 万` 输入 Token（以 DeepSeek 缓存命中价估算，通常一晚上几毛到一两元，具体以所用模型计费为准）。
+- **防超支保护**：面板可随时看当日用量，控制台输入 `dsai_tokens` 可查缓存命中率；内置每日硬上限账本（`token-budget.json`，默认每日 2,000 次请求 / 5,000 万 Token，可按需调低），超限自动暂停。留空 `LLM_API_KEY` 也可纯当 7×24 联机服 + 面板使用。
+
 ## 替换成你自己的存档
 
 想自选地图、起农场名或搬老存档，先在本机合作模式建好档睡一晚保存，按 4 步换进去：
@@ -127,13 +133,13 @@ docker compose up -d --force-recreate stardew
 
 前三项仅装在玩家客户端，服务器已自带 `ConsoleCommands` 和 `SaveBackup`。安装方式见[客户端模组指南](docs/recommended-client-mods.md)。
 
-| 模组 | 用途 |
-| --- | --- |
-| InputMethodFix | 改善游戏内中文输入体验 |
-| UIInfoSuite2 | 提示每日运气、生日与作物生长情况 |
-| sv-hp-bar | 战斗时显示怪物血量 |
-| ConsoleCommands | 本机 SMAPI 控制台调试 |
-| SaveBackup | 自动备份本地存档 |
+| 模组 | 用途 | 获取 / N网编号 |
+| --- | --- | --- |
+| InputMethodFix | 改善游戏内中文输入体验 | [Nexus #35313](https://www.nexusmods.com/stardewvalley/mods/35313) |
+| UIInfoSuite2 | 提示每日运气、生日与作物生长情况 | [Nexus #7098](https://www.nexusmods.com/stardewvalley/mods/7098) · [GitHub](https://github.com/Annosz/UIInfoSuite2) |
+| sv-hp-bar | 战斗时显示怪物血量 | [GitHub (`mk-gg/hp-bars`)](https://github.com/mk-gg/hp-bars) |
+| ConsoleCommands | 本机 SMAPI 控制台调试 | [SMAPI 内置](https://smapi.io/) |
+| SaveBackup | 自动备份本地存档 | [SMAPI 内置](https://smapi.io/) |
 
 ## 路线图
 
@@ -145,7 +151,7 @@ docker compose up -d --force-recreate stardew
 
 这是作者的第一个开源项目，欢迎看[贡献指南](CONTRIBUTING.md)一起完善。本项目原创部分采用 [MIT 许可](LICENSE)，不分发游戏本体或提取素材，详见[第三方许可与致谢](THIRD_PARTY_LICENSES.md)。
 
-感谢 [BlindWhaleFarmer](https://github.com/Darianliu23/dsh-stardew-blind-whale-farmer)（MIT）、[ALOS](https://github.com/Lixeer/ValleyServer/tree/main/Mods/ALOS)（Apache-2.0）、[ValleyServer](https://github.com/Lixeer/ValleyServer) 和 [SMAPI](https://github.com/Pathoschild/SMAPI)；也感谢 `InputMethodFix`、`UIInfoSuite2`（网页面板核心灵感）、`sv-hp-bar`、`ConsoleCommands` 与 `SaveBackup` 的作者们。
+感谢 [BlindWhaleFarmer](https://github.com/Darianliu23/dsh-stardew-blind-whale-farmer)（MIT）、[ALOS](https://github.com/Lixeer/ValleyServer/tree/main/Mods/ALOS)（Apache-2.0）、[ValleyServer](https://github.com/Lixeer/ValleyServer) 和 [SMAPI](https://github.com/Pathoschild/SMAPI)；也感谢 [InputMethodFix](https://www.nexusmods.com/stardewvalley/mods/35313)、[UIInfoSuite2](https://www.nexusmods.com/stardewvalley/mods/7098)（网页面板核心灵感）、[sv-hp-bar](https://github.com/mk-gg/hp-bars)、[ConsoleCommands](https://smapi.io/) 与 [SaveBackup](https://smapi.io/) 的作者们。
 
 <details>
 <summary>开发者构建与模组更新说明</summary>
