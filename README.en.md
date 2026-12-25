@@ -86,11 +86,15 @@ docker compose up -d --build
 - Open `http://<server-ip>:8090` for the dashboard. In-game, go to **Co-op → Join LAN Game** and enter the server address.
 - Intel iGPU acceleration, advanced options, and troubleshooting are in the [Deployment Guide](docs/quick-start.en.md).
 
-## AI Token Usage & Cost
+## Measured AI Token Usage
 
-- **0 tokens when empty**: Once the last player leaves, the world freezes and the AI stops making LLM calls — no idle token burn.
-- **Typical usage**: The AI takes one step every 10–20 seconds (~`10k–14k` input tokens per step, mostly cache-friendly fixed prompts & tool definitions, plus a few hundred output tokens). Active co-op uses roughly `1–2M` input tokens per hour (typically a few cents to ~$0.30/evening with DeepSeek cache-hit pricing; actual cost depends on your chosen model).
-- **Budget guardrails**: View daily usage in the dashboard or run `dsai_tokens` in the SMAPI console to check cache hit rate. A built-in daily cap ledger (`token-budget.json`, default 2,000 requests / 50M tokens per day) pauses calls automatically once reached. Leave `LLM_API_KEY` blank to run it purely as a 24/7 server + dashboard.
+| Sample | Active Play | Input Tokens | Cache Hit | Output Tokens | Per Active Hour |
+| --- | --- | --- | --- | --- | --- |
+| 10-day run (9 active days) | 23.4 h | 89.3M | 60.6% | 876k | 3.82M in (1.51M miss) / 37.5k out |
+| Single evening (343 steps) | 1.9 h | 10.5M | 76.0% | 115k | 5.46M in (1.31M miss) / 60.0k out |
+| Server idle (0 players) | Any | 0 | — | 0 | 0 (auto-frozen, no calls) |
+
+> Measured from a real 1-month co-op server (68.9 active hours). Includes a daily hard cap (`token-budget.json`, default 2,000 requests / 50M tokens), live dashboard counter, and `dsai_tokens` console command; leave `LLM_API_KEY` blank for 0 token usage.
 
 ## Using Your Own Save
 
