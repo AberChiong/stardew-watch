@@ -14,49 +14,59 @@
 </p>
 
 <p align="center">
-  <a href="#before-you-start">Before You Start</a> · <a href="#highlights">Highlights</a> · <a href="#preview">Preview</a> · <a href="#quick-start">Quick Start</a> · <a href="#choosing-a-connection-method">Connectivity</a> · <a href="#recommended-client-mods">Client Mods</a> · <a href="#roadmap">Roadmap</a> · <a href="#credits">Credits</a>
+  <a href="#before-you-start">Before You Start</a> · <a href="#highlights">Highlights</a> · <a href="#preview">Preview</a> · <a href="#quick-start">Quick Start</a> · <a href="#measured-ai-token-usage">Token Usage</a> · <a href="#choosing-a-connection-method">Connectivity</a> · <a href="#recommended-client-mods">Client Mods</a> · <a href="#roadmap">Roadmap</a>
 </p>
+
+<br>
 
 ## Before You Start
 
 Hey farmer — the folks in Pelican Town heard you've been grinding in the big city and sent the bus to bring you home.
 
-This project lets you run a lightweight **24/7 Stardew Valley dedicated server + AI co-op host + web dashboard** on minimal hardware. A few quick heads-ups first:
+This project lets you run a lightweight 24/7 Stardew Valley dedicated server with an AI co-op host and web dashboard. A few quick heads-ups first:
 
-1. **Hardware**: You need an always-on **x86_64** machine (x86 NAS, N100 mini PC, spare PC, or cloud VPS — **no native ARM64 support**). Docker on Windows adds friction; if you're comfortable with WSL2, that works too.
-2. **Easy mode**: If you use Vibe Coding tools, you can hand this repo straight to your AI agent to deploy and troubleshoot.
+1. **Hardware**: An always-on x86_64 machine such as an x86 NAS, N100 mini PC, spare PC, or cloud VPS; no native ARM64 support. Docker on Windows adds friction, though WSL2 works if you know it.
+2. **Easy mode**: If you use Vibe Coding tools, hand this repo straight to your AI agent to deploy and troubleshoot.
 3. **Manual setup**: Requires basic Docker familiarity and a little patience.
 4. **Disclaimer**: Roughly 90% of this codebase was built with Vibe Coding assistance. If you hit a bug, try having your agent investigate first — I also check Issues periodically.
+
+<br>
 
 ## Highlights
 
 - **24/7 uptime, pauses when empty**: When the last player logs off, ALOS freezes in-game time and throttles rendering to save power. Friends can drop in anytime without missing harvests.
-- **Autonomous AI host & helper**: By default the AI plays on its own and plans its chores. Ask it in chat to look up guides or join you in the mines; large purchases require approval, and chest sorting is locked by default.
-- **Dashboard v3.0 for desktop & mobile**: Friends can click **Guest** for password-free wiki lookups and farm blueprint drafting. Admin actions stay protected behind the admin password.
+- **Autonomous AI host & helper**: By default the AI plays on its own and plans chores. Ask it in chat to look up guides or join you in the mines; large purchases need approval, and chest sorting is locked by default.
+- **Dashboard v3.0 for desktop & mobile**: Friends can click Guest for password-free wiki lookups and farm blueprint drafting. Admin actions stay behind the admin password.
 
 | Tab | What it does |
 | --- | --- |
-| Live | Online status, spending approvals, quick save/load (SL) |
-| Memory | View and edit AI rules, facts, and to-dos kept across days |
-| Planner | Crop profit calculator, live chest organizer & simulation, farm blueprints |
-| Wiki | Collection progress, NPC gifts, skills & mastery, festival calendar |
-| Ops | Chat history, logs, auto-backup downloads, SMAPI console |
+| **Live** | Online status, spending approvals, quick save/load |
+| **Memory** | View and edit AI rules, facts, and cross-day to-dos |
+| **Planner** | Crop profit calculator, live chest organizer, farm blueprints |
+| **Wiki** | Collection progress, NPC gifts, skills, festival calendar |
+| **Ops** | Chat history, logs, backup downloads, SMAPI console |
+
+<br>
 
 ## Preview
 
 ![Dashboard v3.0 demo](docs/assets/dashboard-demo.gif)
 
-> Shows Live Overview, Memory & Rules, Crop Calculator & processing PK, Exploration checklists, Town map, Live Chest Organizer & sort simulation, Farm Blueprints, Encyclopedia, and Ops. An in-game AI companion GIF is coming soon.
+<p align="center"><sub>Live Overview, Memory & Rules, Crop Calculator & PK, Exploration Checklists, Town Map, Live Chest Organizer, Farm Blueprints, Encyclopedia, and Ops. An in-game AI companion GIF is coming soon.</sub></p>
+
+<br>
 
 ## Architecture
 
 ![stardew-watch architecture](docs/assets/architecture.svg)
 
-Game traffic uses `UDP 24642` and the dashboard uses `HTTP 8090`. The game server, AI host, and dashboard run inside a single container.
+<p align="center"><sub>Game traffic uses UDP 24642 and the dashboard uses HTTP 8090. Game server, AI host, and dashboard share one container.</sub></p>
+
+<br>
 
 ## Quick Start
 
-Prepare an **x86_64** machine with Docker + Compose v2 installed, plus a legal copy of Stardew Valley 1.6. Need help installing Docker? See the [Deployment Guide](docs/quick-start.en.md).
+Prepare an x86_64 machine with Docker and Compose v2 installed, plus a legal copy of Stardew Valley 1.6. Need help installing Docker? See the [Deployment Guide](docs/quick-start.en.md).
 
 **1. Clone the repository**
 
@@ -82,23 +92,28 @@ nano .env
 docker compose up -d --build
 ```
 
-- First launch compiles all 6 core mods, creates a farm save automatically, and builds **3 starting cabins** (measured at **~11% idle CPU** on a 2 vCPU software-rendered VM).
-- Open `http://<server-ip>:8090` for the dashboard. In-game, go to **Co-op → Join LAN Game** and enter the server address.
+- First launch compiles all 6 core mods, creates a farm save automatically, and builds 3 starting cabins (~11% idle CPU on 2 vCPU).
+- Open `http://<server-ip>:8090` for the dashboard. In-game, choose Co-op → Join LAN Game and enter the server address.
 - Intel iGPU acceleration, advanced options, and troubleshooting are in the [Deployment Guide](docs/quick-start.en.md).
+
+<br>
 
 ## Measured AI Token Usage
 
-| Sample | Active Play | Input Tokens | Cache Hit | Output Tokens | Per Active Hour |
-| --- | --- | --- | --- | --- | --- |
-| 10-day run (9 active days) | 23.4 h | 89.3M | 60.6% | 876k | 3.82M in (1.51M miss) / 37.5k out |
-| Single evening (343 steps) | 1.9 h | 10.5M | 76.0% | 115k | 5.46M in (1.31M miss) / 60.0k out |
-| Server idle (0 players) | Any | 0 | — | 0 | 0 (auto-frozen, no calls) |
+| Sample | Active Play | Input / Output | Cache Hit |
+| --- | --- | --- | --- |
+| **10-day run** | 23.4 h | 89.3M / 876K | 60.6% |
+| **Single evening (343 steps)** | 1.9 h | 10.5M / 115K | 76.0% |
+| **Server idle** | Any | 0 | — |
 
-> Measured from a real 1-month co-op server (68.9 active hours). Includes a daily hard cap (`token-budget.json`, default 2,000 requests / 50M tokens), live dashboard counter, and `dsai_tokens` console command; leave `LLM_API_KEY` blank for 0 token usage.
+> [!TIP]
+> Measured from a real 1-month co-op server (68.9 active hours, ~1.3M–1.5M uncached input tokens/hour). Includes a daily cap in `token-budget.json` (default 2,000 reqs / 50M) and `dsai_tokens` console stats; leave `LLM_API_KEY` blank for 0 token usage.
+
+<br>
 
 ## Using Your Own Save
 
-Want a specific farm map, custom farm name, or an existing save? Create or prep it locally in Co-op mode, sleep once to save, then swap it in:
+Want a specific farm map, custom name, or existing save? Prep it locally in Co-op mode, sleep once to save, then swap it in:
 
 **1. Stop the server** (from `deploy/`)
 
@@ -108,7 +123,7 @@ docker compose stop stardew
 
 **2. Copy your save**: Copy the entire save folder to `deploy/Saves/<SaveFolderName>/` (Windows: `%APPDATA%\StardewValley\Saves`; macOS/Linux: `~/.config/StardewValley/Saves/`).
 
-**3. Update `.env`**: Set `SAVE_NAME=<SaveFolderName>` (set `STARTING_CABINS=0` if you don't want auto-built cabins).
+**3. Update `.env`**: Set `SAVE_NAME=<SaveFolderName>` (set `STARTING_CABINS=0` to skip auto-built cabins).
 
 ```bash
 nano .env
@@ -120,42 +135,54 @@ nano .env
 docker compose up -d --force-recreate stardew
 ```
 
-*Note: The AI takes over the host farmer slot, and copying host farmer data isn't supported yet — just create a new farmhand character when joining a swapped save.*
+> [!NOTE]
+> The AI takes over the host farmer slot, and copying host farmer data isn't supported yet — just create a new farmhand character when joining a swapped save.
+
+<br>
 
 ## Choosing a Connection Method
 
-| Method | Host Setup | Best For |
+| Method | Host Setup | Highlights |
 | --- | --- | --- |
-| **UU Cloud Co-op & similar tools** *(lowest friction for players)* | Windows Docker Desktop, or WSL2 with **mirrored networking** (so the host can run the UU client) | Windows hosts who want friends to join with **zero network setup**. If you're on Linux/NAS where the client can't run, pick one below. |
-| **Mesh VPN** *(Tailscale / EasyTier / ZeroTier / Pgyer)* | Linux mini PC, Synology / fnOS / Unraid NAS, soft router (cross-platform) | **Top pick for home NAS / Linux**: no public IP needed, reliable NAT traversal, same virtual IP for game and dashboard. Friends just join the same mesh network. |
-| **Port-forwarding / FRP** *(e.g., SakuraFrp)* | Home NAS / mini PC behind NAT + relay service (or self-hosted FRP) | Hosting at home without asking friends to install a VPN app. **SakuraFrp works smoothly — make sure your tunnel supports `UDP 24642`** (use a separate `8090` tunnel for the dashboard). |
-| **Direct Public IP** | Cloud VPS or home broadband with a public IP | Zero extra apps for friends — just enter the IP/domain. Open `24642/udp` (and restrict `8090/tcp` to trusted IPs). |
+| **UU Cloud Co-op** | Windows Docker / mirrored WSL2 | Zero network setup for friends, lowest barrier |
+| **Mesh VPN** | x86 NAS / Linux mini PC / soft router | Tailscale or EasyTier, no public IP needed |
+| **FRP Relay** | Home NAS / mini PC behind NAT | SakuraFrp works well, needs UDP 24642 |
+| **Direct Public IP** | Cloud VPS / public home broadband | Zero extra apps for friends, open UDP 24642 |
 
-> If a cross-border VPS loads the TCP `8090` dashboard but game joins time out, your ISP or local proxy is likely dropping `UDP 24642`. Try a local VPS or a Mesh VPN. See [connection details](docs/quick-start.en.md#5-choosing-a-connection-method).
+> [!TIP]
+> If a cross-border VPS loads TCP 8090 but game joins time out, your ISP or proxy is likely dropping UDP 24642. Prefer a local VPS or Mesh VPN. See [connection details](docs/quick-start.en.md#5-choosing-a-connection-method).
+
+<br>
 
 ## Recommended Client Mods
 
-The first three are client-side recommendations only; `ConsoleCommands` and `SaveBackup` are already bundled on the server. See [Recommended Client Mods](docs/recommended-client-mods.md).
+The first three are client-side only; ConsoleCommands and SaveBackup are already bundled on the server. See [Recommended Client Mods](docs/recommended-client-mods.md).
 
 | Mod | Purpose | Source / Nexus ID |
 | --- | --- | --- |
-| InputMethodFix | Better CJK/IME input in-game | [Nexus #35313](https://www.nexusmods.com/stardewvalley/mods/35313) |
-| UIInfoSuite2 | Shows daily luck, birthdays, and crop growth HUD | [Nexus #7098](https://www.nexusmods.com/stardewvalley/mods/7098) · [GitHub](https://github.com/Annosz/UIInfoSuite2) |
-| sv-hp-bar | Displays monster HP bars in combat | [GitHub (`mk-gg/hp-bars`)](https://github.com/mk-gg/hp-bars) |
-| ConsoleCommands | Local SMAPI debug console | [Bundled with SMAPI](https://smapi.io/) |
-| SaveBackup | Automatic local save backups | [Bundled with SMAPI](https://smapi.io/) |
+| **InputMethodFix** | Better CJK/IME input in-game | [Nexus #35313](https://www.nexusmods.com/stardewvalley/mods/35313) |
+| **UIInfoSuite2** | Daily luck, birthdays & crop growth HUD | [Nexus #7098](https://www.nexusmods.com/stardewvalley/mods/7098) · [GitHub](https://github.com/Annosz/UIInfoSuite2) |
+| **sv-hp-bar** | Monster HP bars in combat | [GitHub (mk-gg/hp-bars)](https://github.com/mk-gg/hp-bars) |
+| **ConsoleCommands** | Local SMAPI debug console | [Bundled with SMAPI](https://smapi.io/) |
+| **SaveBackup** | Automatic local save backups | [Bundled with SMAPI](https://smapi.io/) |
+
+<br>
 
 ## Roadmap
 
-- **Phase 1 (Current)**: 24/7 dedicated server + AI co-op host + Dashboard v3.0.
-- **Phase 2 (Planned)**: Inspired by [game-sidekick](https://github.com/dy0000/game-sidekick) — a lightweight non-Docker mode where you host locally with multiple AI companions.
-- **Phase 3 (Concept)**: Inspired by `Unlimited Players`, `PerPlayerFarm`, and `Multiple Player Farms` — large 8+ player Pelican Town community servers with a shared town, optional/marriage-based teams, and per-team farms with shared wallets.
+- **Phase 1 · Current**: 24/7 dedicated server + AI co-op host + Dashboard v3.0.
+- **Phase 2 · Planned**: Inspired by [game-sidekick](https://github.com/dy0000/game-sidekick) — a lightweight non-Docker mode where you host locally with multiple AI companions.
+- **Phase 3 · Concept**: Inspired by Unlimited Players, PerPlayerFarm, and Multiple Player Farms — large 8+ player Pelican Town community servers with a shared town, optional/marriage-based teams, and per-team farms with shared wallets.
+
+<br>
 
 ## Credits
 
 This is my first open-source project — see [CONTRIBUTING.md](CONTRIBUTING.md) if you'd like to help improve it. Original code is licensed under the [MIT License](LICENSE); no game files or extracted assets are distributed here. See [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md) for full terms.
 
 Thanks to [BlindWhaleFarmer](https://github.com/Darianliu23/dsh-stardew-blind-whale-farmer) (MIT), [ALOS](https://github.com/Lixeer/ValleyServer/tree/main/Mods/ALOS) (Apache-2.0), [ValleyServer](https://github.com/Lixeer/ValleyServer), and [SMAPI](https://github.com/Pathoschild/SMAPI), plus the authors of [InputMethodFix](https://www.nexusmods.com/stardewvalley/mods/35313), [UIInfoSuite2](https://www.nexusmods.com/stardewvalley/mods/7098) (core inspiration for the web dashboard), [sv-hp-bar](https://github.com/mk-gg/hp-bars), [ConsoleCommands](https://smapi.io/), and [SaveBackup](https://smapi.io/).
+
+<br>
 
 <details>
 <summary>Developer build & mod update notes</summary>
