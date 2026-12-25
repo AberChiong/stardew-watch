@@ -1,0 +1,17 @@
+**
+!vendor/ALOS/
+!vendor/ALOS/**
+!vendor/BlindWhaleFarmer/
+!vendor/BlindWhaleFarmer/**
+!dashboard/
+!dashboard/**
+!secretary/
+!secretary/**
+!deploy/startapp-lab.sh
+!deploy/startup_preferences.example
+**/.env*
+**/__pycache__/
+**/bin/
+**/obj/
+**/refs/
+**/*.log

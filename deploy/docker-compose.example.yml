@@ -1,0 +1,30 @@
+# 新部署使用 docker-compose.yml（CPU），Intel 核显再叠加 docker-compose.igpu.yml。以下保留旧版独立示例。
+services:
+  stardew:
+    # 使用 Dockerfile.igpu 构建镜像。没有核显时请删除 devices 配置并设置 USE_IGPU=0。
+    image: stardew-valley:igpu
+    container_name: ${CONTAINER_NAME:-stardew_server}
+    cpus: 2.0
+    restart: unless-stopped
+    devices:
+      - /dev/dri:/dev/dri
+    env_file:
+      - ${ENV_FILE:-./.env}
+    volumes:
+      - ./Mods:/content/Stardew Valley/Mods
+      - ./Saves:/root/.config/StardewValley/Saves
+      - ./startup_preferences:/root/.config/StardewValley/startup_preferences
+      - ./ErrorLogs:/root/.config/StardewValley/ErrorLogs
+      - ./startapp-lab.sh:/startapp.sh:ro
+      # 自定义 CA 时取消下一行注释，并设置 SSL_CERT_FILE=/etc/ssl/custom-ca.crt
+      # - ./custom-ca.crt:/etc/ssl/custom-ca.crt:ro
+      - ${SECRETARY_DIR:-../secretary}:/opt/secretary:ro
+      - ${DASHBOARD_DIR:-../dashboard}:/opt/dashboard:ro
+      - ${MEM_DIR:-./.stardew-watch}:/stardew-mem
+      - ${BACKUP_DIR:-./backups}:/stardew-mem/backups:ro
+    ports:
+      - "24642:24642/udp"
+      - "5800:5800"   # noVNC
+      - "5900:5900"   # VNC
+      - "8090:8090"   # 网页面板
+      - "29103:29103" # CommandWebUI

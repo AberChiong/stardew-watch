@@ -1,0 +1,17 @@
+__pycache__/
+*.pyc
+.venv/
+.env
+# 本地运行产物
+data/
+logs/
+*.log
+mod/build/
+# 游戏/百科提取图集与地图素材（本地生成，不入库）
+dashboard/static/img/
+
+# 本地部署
+/deploy/Mods*/
+/deploy/Saves/
+/deploy/ErrorLogs/
+/deploy/startup_preferences

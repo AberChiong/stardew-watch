@@ -1,0 +1,526 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Microsoft.Xna.Framework;
+using StardewValley;
+using StardewValley.Objects;
+using StardewValley.Tools;
+using SObject = StardewValley.Object;
+
+namespace BlindWhaleFarmer
+{
+    internal sealed partial class GameActions
+    {
+        // ───────────────────────── 整理背包 ─────────────────────────
+
+        /// <summary>
+        /// 整理背包时要留在身上的：每类工具只留最好的一把（鱼竿按 RodScore、武器按伤害、其他工具按升级等级），
+        /// 吃的（料理；不够两样时补上回血最多的普通食物，鱼排在后面）、种子、肥料、鱼饵钓具、炸弹、任务物品、
+        /// 要摆放的机器/洒水器/箱子，以及玩家点名要留的。其余都存进箱子。
+        /// </summary>
+        private static HashSet<Item> ItemsToKeep(Func<Item, bool> keepAlso, string purpose = null)
+        {
+            var keep = new HashSet<Item>();
+            var items = Player.Items.Where(i => i != null).ToList();
+            void BestOf<T>(Func<T, bool> where, Func<T, int> score) where T : Item
+            {
+                var best = items.OfType<T>().Where(where).OrderByDescending(score).FirstOrDefault();
+                if (best != null)
+                    keep.Add(best);
+            }
+            BestOf<FishingRod>(_ => true, RodScore);
+            BestOf<MeleeWeapon>(w => !w.isScythe(), w => w.minDamage.Value + w.maxDamage.Value);
+            BestOf<MeleeWeapon>(w => w.isScythe(), w => w.UpgradeLevel);
+            BestOf<Pickaxe>(_ => true, t => t.UpgradeLevel);
+            BestOf<Axe>(_ => true, t => t.UpgradeLevel);
+            BestOf<Hoe>(_ => true, t => t.UpgradeLevel);
+            BestOf<WateringCan>(_ => true, t => t.UpgradeLevel);
+            BestOf<Pan>(_ => true, t => t.UpgradeLevel);
+            BestOf<MilkPail>(_ => true, _ => 0);
+            BestOf<Shears>(_ => true, _ => 0);
+            foreach (var i in items)
+            {
+                if (i is Tool)
+                    continue;
+                bool usefulOnHand = i is SObject o && (
+                    o.Category is SObject.CookingCategory or SObject.SeedsCategory or SObject.fertilizerCategory
+                        or SObject.baitCategory or SObject.tackleCategory
+                    || o.bigCraftable.Value                    // 熔炉、洒水器以外的机器、箱子：要摆的
+                    || o.IsSprinkler()
+                    || o.Name.Contains("Bomb")
+                    || o.questItem.Value
+                    || o.QualifiedItemId is "(O)458" or "(O)460");   // 花束和美人鱼吊坠：买来就是要送的
+                if (usefulOnHand || i is Ring or Boots || keepAlso(i))
+                    keep.Add(i);
+            }
+            // 没带够回血的就下矿，打到一半只能撤退
+            bool Heals(Item i) => i is SObject f && f.Edibility > 0 && f.healthRecoveredOnConsumption() > 0;
+            var extraFood = items.Where(i => Heals(i) && !keep.Contains(i))
+                .OrderBy(i => ((SObject)i).Category == SObject.FishCategory ? 1 : 0)
+                .ThenByDescending(i => ((SObject)i).healthRecoveredOnConsumption())
+                .Take(Math.Max(0, 2 - keep.Count(Heals)));
+            keep.UnionWith(extraFood.ToList());
+
+            // 给了出门目的：这次用不上的（下矿的锄头水壶种子、钓鱼的镐子武器……）也存起来；任务要交的和点名要留的照样留
+            if (purpose != null)
+            {
+                var reserved = ReservedChecker();
+                keep.RemoveWhere(i => !UsefulFor(purpose, i) && !keepAlso(i) && !(i is SObject q && (q.questItem.Value || reserved(i)?.StartsWith("任务") == true || reserved(i)?.StartsWith("特别订单") == true)));
+                // 下矿多带点回血的：一路打下去两样不够吃
+                if (purpose == "mine")
+                    keep.UnionWith(items.Where(i => Heals(i) && reserved(i) == null)
+                        .OrderBy(i => ((SObject)i).sellToStorePrice() / Math.Max(1, ((SObject)i).healthRecoveredOnConsumption()))
+                        .Take(Math.Max(0, 5 - keep.Count(Heals))).ToList());
+            }
+            return keep;
+        }
+
+        /// <summary>
+        /// 整理背包：把用不上的东西存进农场（或当前地点）的箱子，一个箱子满了换下一个。
+        /// 低级的鱼竿、多余的武器等重复工具也存起来，每类只留最好的一把。
+        /// </summary>
+        public IEnumerable<object> TidyBackpack(string keep, string purposeSpec = null)
+        {
+            if (Blocked(out string why))
+            {
+                yield return ActionResult.Fail(why);
+                yield break;
+            }
+            string purpose = NormalizePurpose(purposeSpec);
+            if (!string.IsNullOrWhiteSpace(purposeSpec) && purpose == null)
+            {
+                yield return ActionResult.Fail($"不认识出门目的“{purposeSpec}”，可以用 mine（下矿）、fish（钓鱼）、farm（种地）、town（去镇上送礼办事），不传就按通用规则整理");
+                yield break;
+            }
+            var keepFilter = string.IsNullOrWhiteSpace(keep) ? (_ => false) : ItemFilter(keep);
+            var keepSet = ItemsToKeep(keepFilter, purpose);
+            Func<Item, bool> locked = GameActions.StorageLock();
+            var toStore = Player.Items.Where(i => i != null && !keepSet.Contains(i) && !locked(i)).ToList();
+            // 这次要用、但现在在箱子里的东西（比如下矿要的炸弹、回血料理），整理完顺手提醒
+            string missing = purpose != null ? MissingForTrip(purpose) : null;
+            if (toStore.Count == 0)
+            {
+                yield return ActionResult.Success("背包已经很整齐了，没有需要存起来的东西" + (missing != null ? "。" + missing : ""));
+                yield break;
+            }
+
+            // 这里没有箱子就回农场
+            var o = new Outcome();
+            if (!PlayerChests(Loc).Any())
+            {
+                foreach (var s in TravelInner("Farm", o))
+                    yield return s;
+                if (!o.Ok)
+                {
+                    yield return ActionResult.Fail("回农场失败：" + o.Message);
+                    yield break;
+                }
+            }
+            var chests = PlayerChests(Loc).OrderBy(c => Util.Manhattan(c.tile, Player.TilePoint)).ToList();
+            if (chests.Count == 0)
+            {
+                yield return ActionResult.Fail("农场上没有箱子。先 craft Chest（50 木材），再 place_item 放在农场上");
+                yield break;
+            }
+
+            var stored = new List<string>();
+            foreach (var s in StoreIntoChests(toStore, stored))
+                yield return s;
+
+            var leftover = toStore.Where(i => Player.Items.Contains(i)).Select(i => i.DisplayName).ToList();
+            var kept = Player.Items.Where(i => i != null).Select(i => i.DisplayName).ToList();
+            string msg = stored.Count > 0 ? $"存起来了：{string.Join("；", stored)}" : "一样也没存进去";
+            msg += $"。身上留着：{string.Join("、", kept)}（空位 {Player.freeSpotsInInventory()} 个）";
+            if (leftover.Count > 0)
+                msg += $"。还剩 {string.Join("、", leftover)} 没放下：" + ChestRoomNote(Loc, toStore.Where(i => Player.Items.Contains(i)).ToList());
+            if (purpose != null)
+                msg = $"按{PurposeName[purpose]}整理。" + msg;
+            if (missing != null)
+                msg += "。" + missing;
+            yield return stored.Count > 0 ? ActionResult.Success(msg) : ActionResult.Fail(msg);
+        }
+
+        /// <summary>
+        /// 把 toStore 里的东西存进当前地点的箱子，存进去的按箱子记在 stored 里（“(x,y)：铁矿石x6、铜矿石x4”）。
+        /// 同样的东西归到一起：先放进已经有这种东西的箱子（能叠就叠），再放进装着同一类东西的箱子，都没有才放进最近的有空位的箱子。
+        /// 按计划一个箱子一个箱子走过去放；计划的箱子放不下了（比如格子算错），剩下的再按远近找有空位的箱子。走不到的箱子跳过。
+        /// </summary>
+        private IEnumerable<object> StoreIntoChests(List<Item> toStore, List<string> stored)
+        {
+            var o = new Outcome();
+            var chests = PlayerChests(Loc).ToList();
+            var plan = PlanChests(toStore.Where(i => Player.Items.Contains(i)).ToList(), chests);
+            var perChest = new Dictionary<Chest, List<string>>();
+            var tiles = chests.ToDictionary(c => c.chest, c => c.tile);
+
+            // 第一轮按计划放：从近到远，走到一个箱子就把分给它的东西都放进去
+            var order = plan.Keys.ToList();
+            var at = Player.TilePoint;
+            while (order.Count > 0)
+            {
+                var next = order.OrderBy(c => Util.Manhattan(tiles[c], at)).First();
+                order.Remove(next);
+                var items = plan[next].Where(i => Player.Items.Contains(i)).ToList();
+                if (items.Count == 0)
+                    continue;
+                foreach (var s in GoAdjacent(tiles[next], o))
+                    yield return s;
+                if (!o.Ok)
+                {
+                    o.Succeed();
+                    continue;
+                }
+                at = Player.TilePoint;
+                PutInto(next, items, perChest);
+            }
+
+            // 第二轮：计划里的箱子没放下的，只往容错箱（未锁且未绑规则）放，绝不污染其他规则箱
+            var rulesCfg2 = ChestRulesStore.Load();
+            var ruleChests2 = new HashSet<Chest>();
+            foreach (var r in rulesCfg2.Chests)
+            {
+                var hit = ChestRulesStore.ReconcileChest(r, chests);
+                if (hit != null && (r.Locked || r.Items.Count > 0 || r.Buckets.Count > 0))
+                    ruleChests2.Add(hit.Value.chest);
+            }
+            foreach (var (tile, chest) in chests.Where(c => !ruleChests2.Contains(c.chest)).OrderBy(c => Util.Manhattan(c.tile, Player.TilePoint)).ToList())
+            {
+                var pending = toStore.Where(i => Player.Items.Contains(i)).ToList();
+                if (pending.Count == 0)
+                    break;
+                if (!pending.Any(p => ChestHasRoomFor(chest, p)))
+                    continue;
+                foreach (var s in GoAdjacent(tile, o))
+                    yield return s;
+                if (!o.Ok)
+                {
+                    o.Succeed();
+                    continue;
+                }
+                PutInto(chest, pending, perChest);
+            }
+            foreach (var (chest, names) in perChest)
+                stored.Add($"({tiles[chest].X},{tiles[chest].Y}) 的箱子：{string.Join("、", names)}");
+        }
+
+        /// <summary>把东西放进箱子，放进去多少记在 perChest 里。</summary>
+        private static void PutInto(Chest chest, List<Item> items, Dictionary<Chest, List<string>> perChest)
+        {
+            foreach (var item in items)
+            {
+                int before = item.Stack;
+                string name = item.DisplayName;
+                var left = chest.addItem(item);
+                int moved = left == null ? before : before - left.Stack;
+                if (left == null)
+                    Player.removeItemFromInventory(item);
+                if (moved > 0)
+                {
+                    if (!perChest.TryGetValue(chest, out var names))
+                        perChest[chest] = names = new List<string>();
+                    names.Add(moved > 1 ? $"{name}x{moved}" : name);
+                }
+            }
+            chest.clearNulls();
+        }
+
+        /// <summary>箱子还放不放得下这样东西：有空格，或者里面有同样的东西还没叠满。</summary>
+        private static bool ChestHasRoomFor(Chest chest, Item item)
+        {
+            var inside = chest.GetItemsForPlayer();
+            return inside.Count(i => i != null) < chest.GetActualCapacity()
+                || inside.Any(c => c != null && c.canStackWith(item) && c.Stack < c.maximumStackSize());
+        }
+
+        /// <summary>
+        /// 每样东西放哪个箱子（与 organize_chests 共用同一套官方常量分类与临近扩展箱逻辑）：
+        /// 1) 能直接叠进同类主题箱里的现有同款物品；
+        /// 2) 能直接叠进其它箱子里的现有同款物品（避免碎片堆）；
+        /// 3) 放进本类的主题箱（主箱优先，满了进临近扩展箱）；
+        /// 4) 本类主题箱都满了 → 自动选离本类主箱最近的空箱子作为新的临近扩展箱；
+        /// 5) 实在没有空箱子 → 优先选已有同类物品的箱子，其次离本类主箱最近的有空位箱子。
+        /// 一边分一边扣掉要占的空格，免得都分给一个其实放不下的箱子。放不下的不分（留给第二轮）。
+        /// </summary>
+        private static Dictionary<Chest, List<Item>> PlanChests(List<Item> items, List<(Point tile, Chest chest)> chests)
+        {
+            var plan = new Dictionary<Chest, List<Item>>();
+            var usable = chests
+                .Where(c => c.chest.SpecialChestType != Chest.SpecialChestTypes.MiniShippingBin)
+                .ToList();
+            if (usable.Count == 0 || items.Count == 0)
+                return plan;
+
+            var themePlan = BuildLocationThemePlan(usable, locked: null);
+            var rulesCfg = ChestRulesStore.Load();
+            var reconciled = new Dictionary<Chest, ChestRuleEntry>();
+            var lockedChests = new HashSet<Chest>();
+            var p1Spec = new Dictionary<string, List<(Chest chest, HashSet<int> q)>>(StringComparer.OrdinalIgnoreCase);
+            var p1Any = new Dictionary<string, List<Chest>>(StringComparer.OrdinalIgnoreCase);
+            var p2Spec = new Dictionary<string, List<(Chest chest, HashSet<int> q)>>(StringComparer.OrdinalIgnoreCase);
+            var p2Any = new Dictionary<string, List<Chest>>(StringComparer.OrdinalIgnoreCase);
+            var p3Spec = new Dictionary<string, List<(Chest chest, HashSet<int> q)>>(StringComparer.OrdinalIgnoreCase);
+            var p3Any = new Dictionary<string, List<Chest>>(StringComparer.OrdinalIgnoreCase);
+            foreach (var r in rulesCfg.Chests)
+            {
+                var hit = ChestRulesStore.ReconcileChest(r, usable);
+                if (hit == null) continue;
+                var ch = hit.Value.chest;
+                reconciled[ch] = r;
+                if (r.Locked) { lockedChests.Add(ch); continue; }
+                foreach (var rawIid in r.Items)
+                {
+                    var (rawKey, qs) = ChestRulesStore.ParseRuleToken(rawIid);
+                    string iid = CanonicalItemId(rawKey);
+                    if (string.IsNullOrEmpty(iid)) continue;
+                    if (qs != null)
+                    {
+                        if (!p1Spec.TryGetValue(iid, out var lst)) p1Spec[iid] = lst = new List<(Chest, HashSet<int>)>();
+                        lst.Add((ch, qs));
+                    }
+                    else
+                    {
+                        if (!p1Any.TryGetValue(iid, out var lst)) p1Any[iid] = lst = new List<Chest>();
+                        if (!lst.Contains(ch)) lst.Add(ch);
+                    }
+                }
+                foreach (var rawBid in r.Buckets)
+                {
+                    var (rawBase, qs) = ChestRulesStore.ParseRuleToken(rawBid);
+                    string bid = NormalizeRuleBucketId(rawBase);
+                    if (string.IsNullOrEmpty(bid)) continue;
+                    bool isGrp = IsGroupId(bid);
+                    var specMap = isGrp ? p3Spec : p2Spec;
+                    var anyMap = isGrp ? p3Any : p2Any;
+                    if (qs != null)
+                    {
+                        if (!specMap.TryGetValue(bid, out var lst)) specMap[bid] = lst = new List<(Chest, HashSet<int>)>();
+                        lst.Add((ch, qs));
+                    }
+                    else
+                    {
+                        if (!anyMap.TryGetValue(bid, out var lst)) anyMap[bid] = lst = new List<Chest>();
+                        if (!lst.Contains(ch)) lst.Add(ch);
+                    }
+                }
+            }
+            usable = usable.Where(c => !lockedChests.Contains(c.chest)).ToList();
+            if (usable.Count == 0) return plan;
+
+            var tileOf = usable.ToDictionary(c => c.chest, c => c.tile);
+            var free = usable.ToDictionary(c => c.chest, c => c.chest.GetActualCapacity() - c.chest.GetItemsForPlayer().Count(i => i != null));
+            var initiallyEmpty = usable.Where(c => !c.chest.GetItemsForPlayer().Any(i => i != null))
+                .Select(c => c.chest).ToHashSet();
+            var claimedEmpty = new Dictionary<Chest, string>();
+            var me = Player.TilePoint;
+
+            var configuredChests = reconciled
+                .Where(kv => kv.Value.Items.Count > 0 || kv.Value.Buckets.Count > 0)
+                .Select(kv => kv.Key)
+                .ToHashSet();
+
+            foreach (var item in items)
+            {
+                string bucket = ItemBucket(item);
+                string bucketId = ItemBucketId(item);
+                string groupId = GroupOfBucket(bucketId);
+                string qid = CanonicalItemId(item.QualifiedItemId ?? "");
+                int iq = ChestRulesStore.ItemQuality(item);
+                var p1SpecHomes = p1Spec.TryGetValue(qid, out var p1s) ? p1s.Where(x => x.q.Contains(iq)).Select(x => x.chest).ToList() : null;
+                p1Any.TryGetValue(qid, out var p1Homes);
+                var p2SpecHomes = p2Spec.TryGetValue(bucketId, out var p2s) ? p2s.Where(x => x.q.Contains(iq)).Select(x => x.chest).ToList() : null;
+                p2Any.TryGetValue(bucketId, out var p2Homes);
+                var p3SpecHomes = p3Spec.TryGetValue(groupId, out var p3s) ? p3s.Where(x => x.q.Contains(iq)).Select(x => x.chest).ToList() : null;
+                p3Any.TryGetValue(groupId, out var p3Homes);
+
+                if (!themePlan.HomeByBucket.TryGetValue(bucket, out var homes))
+                    themePlan.HomeByBucket[bucket] = homes = new List<Chest>();
+                var primaryTile = p1SpecHomes?.Count > 0 ? tileOf[p1SpecHomes[0]]
+                    : p1Homes?.Count > 0 ? tileOf[p1Homes[0]]
+                    : p2SpecHomes?.Count > 0 ? tileOf[p2SpecHomes[0]]
+                    : p2Homes?.Count > 0 ? tileOf[p2Homes[0]]
+                    : p3SpecHomes?.Count > 0 ? tileOf[p3SpecHomes[0]]
+                    : p3Homes?.Count > 0 ? tileOf[p3Homes[0]]
+                    : homes.Count > 0 ? tileOf[homes[0]] : me;
+
+                bool StacksExisting((Point tile, Chest chest) c) =>
+                    c.chest.GetItemsForPlayer().Any(i => i != null && i.canStackWith(item) && i.Stack + item.Stack <= i.maximumStackSize());
+                bool SharesPlanned((Point tile, Chest chest) c) =>
+                    plan.TryGetValue(c.chest, out var planned) && planned.Any(p => p.canStackWith(item));
+                bool HasSameItem((Point tile, Chest chest) c) =>
+                    c.chest.GetItemsForPlayer().Any(i => i != null && i.canStackWith(item)) || SharesPlanned(c);
+                bool IsFreeEmpty((Point tile, Chest chest) c) =>
+                    initiallyEmpty.Contains(c.chest) && !claimedEmpty.ContainsKey(c.chest) && !reconciled.ContainsKey(c.chest);
+                int HomeIndex(Chest c) => homes.IndexOf(c);
+                int BucketSlots(Chest c) => c.GetItemsForPlayer().Count(i => i != null && ItemBucket(i) == bucket);
+
+                int Tier((Point tile, Chest chest) c)
+                {
+                    if (p1SpecHomes != null && p1SpecHomes.Contains(c.chest)) return -6;
+                    if (p1Homes != null && p1Homes.Contains(c.chest)) return -5;
+                    if (p2SpecHomes != null && p2SpecHomes.Contains(c.chest)) return -4;
+                    if (p2Homes != null && p2Homes.Contains(c.chest)) return -3;
+                    if (p3SpecHomes != null && p3SpecHomes.Contains(c.chest)) return -2;
+                    if (p3Homes != null && p3Homes.Contains(c.chest)) return -1;
+                    bool stacks = StacksExisting(c);
+                    bool isHome = HomeIndex(c.chest) >= 0;
+                    if (stacks && isHome) return 0;
+                    if (stacks) return 1;
+                    if (isHome) return 2;
+                    if (IsFreeEmpty(c)) return 3;
+                    if (BucketSlots(c.chest) > 0) return 4;
+                    return 5;
+                }
+
+                var pick = usable
+                    .Where(c => StacksExisting(c) || SharesPlanned(c) || free[c.chest] > 0)
+                    .Where(c => Tier(c) < 0 || !configuredChests.Contains(c.chest))
+                    .OrderBy(Tier)
+                    .ThenBy(c => HasSameItem(c) ? 0 : 1)
+                    .ThenBy(c => Tier(c) < 0 ? (c.chest.GetActualCapacity() - free[c.chest]) : 0)
+                    .ThenBy(c => HomeIndex(c.chest) >= 0 ? HomeIndex(c.chest) : 999)
+                    .ThenBy(c => Util.Manhattan(c.tile, primaryTile))
+                    .ThenByDescending(c => BucketSlots(c.chest))
+                    .Select(c => c.chest)
+                    .FirstOrDefault();
+                if (pick == null)
+                    continue;
+
+                // 启用空箱子作为本类的临近扩展箱，后续同类物品继续往这里放
+                if (initiallyEmpty.Contains(pick) && !claimedEmpty.ContainsKey(pick))
+                {
+                    claimedEmpty[pick] = bucket;
+                    if (!homes.Contains(pick))
+                        homes.Add(pick);
+                }
+
+                bool stacks = StacksExisting((tileOf[pick], pick));
+                bool sharesPlanned = SharesPlanned((tileOf[pick], pick));
+                if (!stacks && !sharesPlanned)
+                    free[pick]--;
+                if (!plan.TryGetValue(pick, out var list))
+                    plan[pick] = list = new List<Item>();
+                list.Add(item);
+            }
+            return plan;
+        }
+
+        // ───────────────────────── 主动收纳 ─────────────────────────
+
+        /// <summary>
+        /// 出门攒下的战利品：矿石、宝石、晶球、石头木材、煤、怪物掉落、垃圾、野菜贝壳这类采集品、古物。
+        /// 鱼、作物、料理、加工品不算（可能要出货、送礼、做菜），身上该留的（工具、种子、鱼饵、炸弹、回血食物……）
+        /// 和任务、收集包要交的（背包里标【留着】的）也不算。
+        /// </summary>
+        internal static List<Item> LootToStore()
+        {
+            var keep = ItemsToKeep(_ => false);
+            var reserved = ReservedChecker();
+            return Player.Items.Where(i => i is SObject o && !keep.Contains(i) && reserved(i) == null && IsLoot(o)).ToList();
+        }
+
+        private static readonly HashSet<string> LootIds = new() { "(O)535", "(O)536", "(O)537", "(O)749", "(O)275", "(O)791", "(O)MysteryBox", "(O)GoldenMysteryBox" };
+
+        private static bool IsLoot(SObject o) =>
+            o.Category is SObject.GemCategory or SObject.mineralsCategory or SObject.metalResources or SObject.buildingResources
+                or SObject.monsterLootCategory or SObject.junkCategory or SObject.GreensCategory or SObject.sellAtFishShopCategory
+            || o.Type == "Arch"
+            || LootIds.Contains(o.QualifiedItemId);
+
+        /// <summary>该不该顺手收纳：背包空位不多了，或者战利品攒得多了。</summary>
+        private static bool ShouldStoreLoot(List<Item> loot) =>
+            loot.Count > 0 && (Player.freeSpotsInInventory() <= 4 || loot.Count >= 6);
+
+        /// <summary>
+        /// 回到农场（或在农舍里）时把战利品存进这里的箱子：返回说明，没存返回 null。
+        /// 只在当前地点有箱子时做，不会为了收纳专门跑一趟。
+        /// </summary>
+        private IEnumerable<object> StoreLootHere(List<string> note)
+        {
+            if (Loc is not (Farm or StardewValley.Locations.FarmHouse or StardewValley.Locations.IslandWest) || !PlayerChests(Loc).Any())
+                yield break;
+            var loot = LootToStore();
+            if (!ShouldStoreLoot(loot))
+                yield break;
+            var stored = new List<string>();
+            foreach (var s in StoreIntoChests(loot, stored))
+                yield return s;
+            if (stored.Count > 0)
+                note.Add($"🎒 回到农场顺手把战利品收进了箱子：{string.Join("；", stored)}（背包空位 {Player.freeSpotsInInventory()} 个）");
+        }
+
+        /// <summary>这次动作里顺手收纳了什么（travel_to 回农场、sleep 前），由 Tools 接在结果后面。</summary>
+        private static readonly List<string> storedLootNotes = new();
+
+        public static string TakeStoredLootNote()
+        {
+            if (storedLootNotes.Count == 0)
+                return null;
+            string text = string.Join("\n", storedLootNotes);
+            storedLootNotes.Clear();
+            return text;
+        }
+
+        private static string lastLootReminder;
+
+        /// <summary>
+        /// 在外面背包快满、身上又有战利品时提醒一句（同样的情况只提醒一次）。在农场上不提醒（回农场会自动收）。
+        /// </summary>
+        public static string LootReminder()
+        {
+            if (!StardewModdingAPI.Context.IsWorldReady || Loc is Farm or StardewValley.Locations.FarmHouse)
+                return null;
+            int free = Player.freeSpotsInInventory();
+            var loot = LootToStore();
+            if (free > 2 || loot.Count == 0)
+            {
+                lastLootReminder = null;
+                return null;
+            }
+            string key = free + "|" + loot.Count;
+            if (key == lastLootReminder)
+                return null;
+            lastLootReminder = key;
+            return $"🎒 背包只剩 {free} 格，身上有 {string.Join("、", loot.Take(6).Select(i => i.DisplayName))}{(loot.Count > 6 ? $" 等 {loot.Count} 样" : "")}可以收进箱子。"
+                + "用 travel_to Farm 回农场时会自动收进箱子；在外面实在装不下了，先回去一趟再出来";
+        }
+
+        /// <summary>某地点里玩家自己放的箱子（不含开局礼物箱）。</summary>
+        /// <summary>
+        /// 东西没放下时告诉 AI 还能放哪：这里还有空位却没走到的箱子、别的地方（屋里、棚子、地窖……）还有空位的箱子，
+        /// 都没有才让它做新箱子。
+        /// </summary>
+        private static string ChestRoomNote(GameLocation here, List<Item> pending)
+        {
+            static int Free(Chest c) => c.GetActualCapacity() - c.GetItemsForPlayer().Count(i => i != null);
+            var parts = new List<string>();
+            var stuck = PlayerChests(here).Where(c => pending.Any(p => ChestHasRoomFor(c.chest, p))).ToList();
+            if (stuck.Count > 0)
+                parts.Add("这里这些箱子还有空位，但走不过去（被东西围住了？）：" + string.Join("、", stuck.Take(4).Select(c => $"({c.tile.X},{c.tile.Y}) 空 {Free(c.chest)} 格")));
+            var elsewhere = new List<string>();
+            Utility.ForEachLocation(loc =>
+            {
+                if (loc == here || elsewhere.Count >= 5)
+                    return true;
+                foreach (var (tile, chest) in PlayerChests(loc))
+                {
+                    int free = Free(chest);
+                    if (free > 0)
+                        elsewhere.Add($"{loc.DisplayName}（{loc.NameOrUniqueName}）({tile.X},{tile.Y}) 空 {free} 格");
+                }
+                return true;
+            });
+            if (elsewhere.Count > 0)
+                parts.Add("别处还有空位的箱子：" + string.Join("、", elsewhere.Take(5)) + "。travel_to 过去再 tidy_backpack（或 store_items）");
+            if (parts.Count == 0)
+                parts.Add("所有箱子都满了：craft Chest（50 木材）再 place_item 放一个");
+            return string.Join("；", parts);
+        }
+
+        private static IEnumerable<(Point tile, Chest chest)> PlayerChests(GameLocation loc) =>
+            !IsPublicChestLocation(loc)
+                ? Enumerable.Empty<(Point tile, Chest chest)>()
+                : loc.objects.Pairs
+                    .Where(p => p.Value is Chest c && c.playerChest.Value && !c.giftbox.Value)
+                    .Select(p => (new Point((int)p.Key.X, (int)p.Key.Y), (Chest)p.Value));
+    }
+}

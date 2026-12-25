@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 680" width="1200" height="680" role="img" aria-labelledby="title desc">
+<title id="title">stardew-watch architecture</title>
+<desc id="desc">Players connect to the game or dashboard. The AI host calls a language model. The host monitors the container and stores persistent data.</desc>
+<defs>
+ <filter id="shadow" x="-5%" y="-5%" width="110%" height="110%"><feGaussianBlur stdDeviation="3"/></filter>
+ <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5 0 10Z" fill="#34574f"/></marker>
+</defs>
+<rect x="9" y="11" width="1182" height="662" rx="16" fill="#302820" opacity=".24" filter="url(#shadow)"/>
+<rect x="8" y="6" width="1184" height="662" rx="16" fill="#fffcf5" stroke="#d4cebf"/>
+<g font-family="Inter, Arial, Noto Sans CJK SC, PingFang SC, Microsoft YaHei, sans-serif" fill="#192f30">
+<rect x="32" y="32" width="280" height="610" rx="18" fill="#e8f2f7" stroke="none"/>
+<rect x="48" y="50" width="36" height="32" rx="9" fill="#295979" stroke="none"/>
+<text x="55" y="72" font-size="15" font-weight="700" fill="white">01</text>
+<text x="96" y="73" font-size="20" font-weight="700" fill="#295979">Players</text>
+<rect x="364" y="32" width="472" height="610" rx="18" fill="#e4f2e9" stroke="none"/>
+<rect x="380" y="50" width="36" height="32" rx="9" fill="#22604c" stroke="none"/>
+<text x="387" y="72" font-size="15" font-weight="700" fill="white">02</text>
+<text x="428" y="73" font-size="20" font-weight="700" fill="#22604c">Dedicated Server Container</text>
+<rect x="888" y="32" width="280" height="610" rx="18" fill="#faecd9" stroke="none"/>
+<rect x="904" y="50" width="36" height="32" rx="9" fill="#8d4a20" stroke="none"/>
+<text x="911" y="72" font-size="15" font-weight="700" fill="white">03</text>
+<text x="952" y="73" font-size="20" font-weight="700" fill="#8d4a20">External &amp; Host</text>
+<text x="428" y="101" font-size="16" font-weight="400" fill="#22604c">stardew_server</text>
+<rect x="46" y="119" width="252" height="180" rx="13" fill="#fffefa" stroke="#cbd5cd"/>
+<text x="62" y="149" font-size="18" font-weight="700" fill="#192f30">Stardew Valley Client</text>
+<text x="62" y="176" font-size="16" font-weight="400" fill="#354b50">UDP 24642</text>
+<text x="62" y="200" font-size="16" font-weight="400" fill="#354b50">Optional client mods</text>
+<text x="62" y="224" font-size="16" font-weight="400" fill="#354b50">InputMethodFix</text>
+<text x="62" y="248" font-size="16" font-weight="400" fill="#354b50">UIInfoSuite2 / sv-hp-bar</text>
+<rect x="46" y="426" width="252" height="110" rx="13" fill="#fffefa" stroke="#cbd5cd"/>
+<text x="62" y="456" font-size="18" font-weight="700" fill="#192f30">Browser / Mobile</text>
+<text x="62" y="483" font-size="16" font-weight="400" fill="#354b50">HTTP 8090</text>
+<text x="62" y="507" font-size="16" font-weight="400" fill="#354b50">Admin &amp; Guest RBAC</text>
+<rect x="380" y="119" width="440" height="82" rx="13" fill="#fffefa" stroke="#cbd5cd"/>
+<text x="396" y="149" font-size="18" font-weight="700" fill="#192f30">SMAPI + Stardew Valley 1.6</text>
+<text x="396" y="176" font-size="16" font-weight="400" fill="#354b50">CPU by default  /  Intel iGPU via VirtualGL</text>
+<rect x="380" y="216" width="440" height="82" rx="13" fill="#fffefa" stroke="#cbd5cd"/>
+<text x="396" y="246" font-size="18" font-weight="700" fill="#192f30">ALOS</text>
+<text x="396" y="273" font-size="16" font-weight="400" fill="#354b50">Idle freeze  ·  Auto-sleep  ·  Festival FSM</text>
+<rect x="380" y="313" width="440" height="98" rx="13" fill="#fffefa" stroke="#cbd5cd"/>
+<text x="396" y="343" font-size="18" font-weight="700" fill="#192f30">BlindWhaleFarmer</text>
+<text x="396" y="370" font-size="16" font-weight="400" fill="#354b50">AI host  ·  70+ tools  ·  Spend gate</text>
+<text x="396" y="394" font-size="16" font-weight="400" fill="#354b50">MCP :18080</text>
+<rect x="380" y="426" width="440" height="82" rx="13" fill="#fffefa" stroke="#cbd5cd"/>
+<text x="396" y="456" font-size="18" font-weight="700" fill="#192f30">Dashboard v3.0</text>
+<text x="396" y="483" font-size="16" font-weight="400" fill="#354b50">Live  ·  Memory  ·  Wiki  ·  Planner  ·  Ops</text>
+<rect x="380" y="523" width="440" height="98" rx="13" fill="#fffefa" stroke="#cbd5cd"/>
+<text x="396" y="553" font-size="18" font-weight="700" fill="#192f30">Memory Secretary</text>
+<text x="396" y="580" font-size="16" font-weight="400" fill="#354b50">Cross-day memory</text>
+<text x="396" y="604" font-size="16" font-weight="400" fill="#354b50">Chat archive</text>
+<rect x="902" y="119" width="252" height="105" rx="13" fill="#fffefa" stroke="#cbd5cd"/>
+<text x="918" y="149" font-size="18" font-weight="700" fill="#192f30">Host Supervisor</text>
+<text x="918" y="176" font-size="16" font-weight="400" fill="#354b50">Watchdog</text>
+<text x="918" y="200" font-size="16" font-weight="400" fill="#354b50">Auto-Backup</text>
+<rect x="902" y="313" width="252" height="130" rx="13" fill="#fffefa" stroke="#cbd5cd"/>
+<text x="918" y="343" font-size="18" font-weight="700" fill="#192f30">LLM API</text>
+<text x="918" y="370" font-size="16" font-weight="400" fill="#354b50">OpenAI-compatible</text>
+<text x="918" y="394" font-size="16" font-weight="400" fill="#354b50">DeepSeek / OpenRouter</text>
+<text x="918" y="418" font-size="16" font-weight="400" fill="#354b50">Ollama</text>
+<rect x="902" y="523" width="252" height="98" rx="13" fill="#fffefa" stroke="#cbd5cd"/>
+<text x="918" y="553" font-size="18" font-weight="700" fill="#192f30">Persistent Volumes</text>
+<text x="918" y="580" font-size="16" font-weight="400" fill="#354b50">Mods / Saves</text>
+<text x="918" y="604" font-size="16" font-weight="400" fill="#354b50">stardew-mem / backups</text>
+<path d="M298 160 H380" stroke="#34574f" stroke-width="2.5" marker-end="url(#arrow)"/>
+<path d="M298 467 H380" stroke="#34574f" stroke-width="2.5" marker-end="url(#arrow)"/>
+<path d="M902 181 H820" stroke="#34574f" stroke-width="2.5" marker-end="url(#arrow)"/>
+<path d="M820 362 H902" stroke="#34574f" stroke-width="2.5" marker-end="url(#arrow)"/>
+<path d="M820 572 H902" stroke="#34574f" stroke-width="2.5" marker-end="url(#arrow)"/>
+</g></svg>

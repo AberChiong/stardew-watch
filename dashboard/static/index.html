@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f6f3ec">
+<title>星露谷农场管理 v3.0</title>
+<link rel="icon" type="image/png" href="/static/favicon.png">
+<link rel="apple-touch-icon" href="/static/favicon.png">
+<link rel="stylesheet" href="/static/style.css?v=20261225a">
+</head>
+<body>
+
+<section id="login" class="login-wrap" hidden>
+  <form id="login-form" class="login-card" autocomplete="on">
+    <div class="login-brand">
+      <img class="login-logo" src="/static/favicon.png" alt="" width="44" height="44">
+      <div>
+        <div class="login-badge">STARDEW WATCH · V3.0</div>
+        <h1>星露谷农场管理</h1>
+      </div>
+    </div>
+    <label for="login-password">管理密码</label>
+    <input id="login-password" name="password" type="password" autocomplete="current-password" required autofocus>
+    <p id="login-error" class="error" role="alert" hidden></p>
+    <button type="submit" class="btn primary">管理员登录</button>
+    <div class="login-divider"><span>或</span></div>
+    <button id="btn-guest-login" type="button" class="btn ghost guest-btn">👤 游客进入（图鉴与规划可用）</button>
+  </form>
+</section>
+
+<div id="app" class="shell" hidden>
+  <aside class="sidebar" id="sidebar">
+    <div class="sb-head">
+      <div class="sb-brand">
+        <img class="sb-logo" src="/static/favicon.png" alt="" width="26" height="26">
+        <strong id="farm-name">星露谷农场</strong>
+        <button id="btn-sidebar-toggle" type="button" class="sb-toggle" title="收起/展开侧边栏">«</button>
+      </div>
+      <div class="sb-world">
+        <span id="season-pill" class="season-pill">🌸 春季</span>
+        <span id="role-pill" class="pill role-pill" hidden></span>
+        <span id="top-when" class="sb-when muted">—</span>
+      </div>
+    </div>
+
+    <nav class="tabs sb-nav" role="tablist" aria-label="主导航">
+      <button type="button" role="tab" data-tab="overview" title="实况总览"><span class="nav-ico">📡</span><span class="nav-lbl">实况</span><span id="nav-spend-badge" class="badge" hidden>0</span></button>
+      <button type="button" role="tab" data-tab="memory" title="记忆与规矩"><span class="nav-ico">🧠</span><span class="nav-lbl">记忆</span></button>
+      <button type="button" role="tab" data-tab="planner" title="农场规划"><span class="nav-ico">🗺️</span><span class="nav-lbl">规划</span></button>
+      <button type="button" role="tab" data-tab="calendar" title="星露谷图鉴"><span class="nav-ico">📖</span><span class="nav-lbl">图鉴</span></button>
+      <button type="button" role="tab" data-tab="ops" title="服务运维"><span class="nav-ico">🛠️</span><span class="nav-lbl">运维</span></button>
+    </nav>
+
+    <div class="sb-foot">
+      <a id="btn-vnc" class="sb-action" href="#" target="_blank" rel="noopener" title="打开游戏画面 (noVNC)"><span class="nav-ico">🖥️</span><span class="nav-lbl">游戏画面</span></a>
+      <button id="btn-theme" type="button" class="sb-action" title="切换浅色/深色外观"><span class="nav-ico" id="theme-ico">🌙</span><span class="nav-lbl" id="theme-lbl">深色模式</span></button>
+      <button id="btn-logout" type="button" class="sb-action danger-text" title="退出登录"><span class="nav-ico">🚪</span><span class="nav-lbl">退出登录</span></button>
+    </div>
+  </aside>
+
+  <div class="main-wrap">
+    <header class="topbar">
+      <div class="topbar-main">
+        <h2 id="page-title" class="page-title">实况总览</h2>
+        <span id="mobile-when" class="mobile-when muted small"></span>
+      </div>
+      <div class="topbar-status">
+        <span id="auto-tick-dot" class="tick-pill" title="每 6 秒监听游戏时间，游戏时间推进自动刷新">⏱ 同步</span>
+        <span class="status-chip"><span id="ai-light" class="light unk" aria-hidden="true"></span><span id="ai-label">AI 未知</span></span>
+        <span id="ps-pill" class="pill muted">省电 —</span>
+        <span id="online" class="pill">在线 —</span>
+        <button id="btn-global-refresh" type="button" class="btn small" title="立即刷新全部状态">↻ 刷新 <span id="top-updated" class="muted small"></span></button>
+        <button id="btn-theme-mobile" type="button" class="btn small ghost mobile-only" title="切换浅色/深色">🌙</button>
+        <button id="btn-logout-mobile" type="button" class="btn small ghost mobile-only" title="退出登录">退出</button>
+      </div>
+    </header>
+
+    <main class="content">
+      <div id="guest-banner" class="banner guest-banner" hidden>
+        <span>👤 当前为<strong>游客模式</strong>：图鉴与农场规划（不含箱子整理）可用，其余板块仅只读查看。</span>
+        <button id="btn-switch-admin" type="button" class="btn small ghost">切换管理员</button>
+      </div>
+    <section id="tab-overview" class="tab" hidden>
+      <div id="state-banner" class="banner warn" role="alert" hidden></div>
+      <div id="state-extra"></div>
+
+      <section id="spend-wrap" class="spend-panel panel"></section>
+      <div id="day-notice" class="notice-bar" hidden></div>
+      <div id="cards" class="cards cards-4"></div>
+
+      <div class="grid-2 overview-grid">
+        <div class="col">
+          <div class="panel ctrl-panel">
+            <div class="ctrl-head">
+              <strong>控制中心</strong>
+              <button id="btn-refresh" type="button" class="btn small ghost">同步设置</button>
+            </div>
+            <div class="ctrl-row">
+              <span class="ctrl-lbl">AI 开关</span>
+              <div class="btn-group">
+                <button id="btn-ai-start" type="button" class="btn small">启动 AI</button>
+                <button id="btn-ai-stop" type="button" class="btn small">停止 AI</button>
+              </div>
+            </div>
+            <div class="ctrl-row">
+              <span class="ctrl-lbl">联机模式</span>
+              <div id="mode-group" class="seg-group">
+                <button type="button" class="seg" data-mode="hybrid">做完自己玩</button>
+                <button type="button" class="seg" data-mode="command">只听指挥</button>
+                <button type="button" class="seg" data-mode="solo">自己玩</button>
+                <button type="button" class="seg" data-mode="follow">跟屁虫</button>
+              </div>
+            </div>
+            <div id="follow-subrow" class="follow-subrow" hidden>
+              <span class="ctrl-lbl">跟随目标</span>
+              <div class="follow-wrap">
+                <div id="follow-chips" class="btn-group"></div>
+                <input id="follow-target" class="follow-input" type="text" maxlength="32" placeholder="玩家名" autocomplete="off">
+                <button id="btn-follow-save" type="button" class="btn small primary">确认跟随</button>
+              </div>
+            </div>
+            <div class="ctrl-row">
+              <span class="ctrl-lbl">住宿模式</span>
+              <div id="sleep-mode-group" class="seg-group">
+                <button type="button" class="seg" data-sleep="valley">住本岛</button>
+                <button type="button" class="seg" data-sleep="island">住姜岛</button>
+                <button type="button" class="seg" data-sleep="valley_then_island">做完去姜岛</button>
+                <button type="button" class="seg" data-sleep="nearest">就近睡</button>
+              </div>
+            </div>
+            <div class="ctrl-row">
+              <span class="ctrl-lbl">空服省电</span>
+              <div id="ps-group" class="seg-group">
+                <button type="button" class="seg" data-ps="on">开启省电</button>
+                <button type="button" class="seg" data-ps="off">关闭省电</button>
+              </div>
+            </div>
+            <div class="ctrl-row">
+              <span class="ctrl-lbl">花钱门槛</span>
+              <div class="row nowrap m-0">
+                <input id="spend-threshold-input" class="follow-input" type="number" min="0" max="10000000" step="500" value="5000">
+                <span class="muted small">g</span>
+                <button id="btn-spend-threshold" type="button" class="btn small">保存</button>
+              </div>
+            </div>
+            <div class="ctrl-row">
+              <span class="ctrl-lbl">今日 Token</span>
+              <div id="token-budget-bar" class="budget-wrap"><span class="muted small">加载中…</span></div>
+            </div>
+            <form id="say-form" class="row nowrap say-form">
+              <input id="say-input" type="text" maxlength="300" placeholder="替 Boss 公屏发言…" autocomplete="off">
+              <button type="submit" class="btn primary">发言</button>
+            </form>
+          </div>
+
+          <div class="panel ctrl-panel" id="sl-panel">
+            <div class="ctrl-head">
+              <div>
+                <strong>快速 SL</strong>
+                <span class="help-tip" title="存的是当前磁盘主档（今天 06:00）；读档前自动留保底档，热切换约 5~10 秒">?</span>
+                <span id="sl-cur-day" class="muted small"></span>
+              </div>
+              <button id="btn-quick-reload" type="button" class="btn small danger">重开今天（回06:00）</button>
+            </div>
+            <form id="sl-save-form" class="row nowrap sl-save-form">
+              <input id="sl-note-input" type="text" maxlength="60" placeholder="存档备注（可留空）" autocomplete="off">
+              <button id="btn-sl-save" type="submit" class="btn primary small">存 SL 档</button>
+            </form>
+            <div id="sl-list" class="sl-list"><span class="muted small">加载中…</span></div>
+          </div>
+        </div>
+
+        <div class="col">
+          <div class="panel">
+            <div class="panel-head">
+              <strong>AI 实时动态 <span id="thoughts-file" class="muted small"></span></strong>
+              <div id="thought-filters" class="btn-group">
+                <button type="button" class="btn small active" data-tfilter="all">全部</button>
+                <button type="button" class="btn small" data-tfilter="thought">💭想法</button>
+                <button type="button" class="btn small" data-tfilter="chat">💬对话</button>
+                <button type="button" class="btn small" data-tfilter="fail">❌失败</button>
+              </div>
+            </div>
+            <div id="thoughts-stream" class="stream">加载中…</div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <strong>AI 穿戴与背包</strong>
+              <span id="gear-count" class="muted small"></span>
+            </div>
+            <div id="gear"></div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head"><strong>当前任务</strong></div>
+            <div id="quests-box" class="quests-box">加载中…</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-memory" class="tab" hidden>
+      <div id="mem-banner" class="banner warn" hidden></div>
+      <div class="panel mem-toolbar">
+        <div>
+          <strong>记忆与规矩管理</strong>
+          <span id="mem-last" class="muted small"></span>
+        </div>
+        <div class="row" style="margin:0">
+          <button id="btn-summarize" type="button" class="btn primary">立即总结记忆</button>
+          <button id="btn-weekly" type="button" class="btn">每周大整理</button>
+          <button id="btn-mem-refresh" type="button" class="btn ghost">刷新</button>
+        </div>
+      </div>
+      <pre id="summarize-out" class="log" hidden></pre>
+
+      <div id="mem-grid" class="mem-grid"></div>
+
+      <h2>历史日记（最近 5 条）</h2>
+      <div id="mem-journal"></div>
+      <h2>系统注入原文（extraInstructions）</h2>
+      <div id="mem-extra"></div>
+    </section>
+
+    <section id="tab-planner" class="tab" hidden>
+      <div id="planner-subtabs" class="wiki-subtabs"></div>
+      <div id="planner-view"></div>
+    </section>
+
+    <section id="tab-calendar" class="tab" hidden>
+      <div class="panel wiki-topbar">
+        <div class="wiki-bind">
+          <label for="wiki-player-select" class="muted small">绑定角色</label>
+          <select id="wiki-player-select"></select>
+          <span id="wiki-save-day" class="pill muted">存档 —</span>
+          <button id="btn-progress-refresh" type="button" class="btn small ghost" title="重新读取磁盘存档进度">↻ 同步存档</button>
+        </div>
+        <div class="wiki-search-box">
+          <input id="wiki-global-search" type="search" placeholder="全图鉴搜索…" autocomplete="off">
+          <div id="wiki-search-pop" class="wiki-search-pop" hidden></div>
+        </div>
+      </div>
+      <div id="wiki-subtabs" class="wiki-subtabs"></div>
+      <div id="wiki-view"></div>
+    </section>
+
+    <section id="tab-ops" class="tab" hidden>
+      <div class="grid-2">
+        <div class="col">
+          <div class="panel">
+            <div class="panel-head"><strong>游戏聊天记录</strong></div>
+            <form id="chat-form" class="row nowrap">
+              <input id="chat-date" type="date">
+              <button type="submit" class="btn">查看</button>
+            </form>
+            <div id="chat-dates" class="chip-wrap mt-sm"></div>
+            <div id="chat-lines" class="chat"></div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head"><strong>游戏控制台</strong></div>
+            <form id="console-form" class="row nowrap">
+              <input id="console-input" type="text" maxlength="500" placeholder="输入 SMAPI 控制台命令，例如 help" autocomplete="off" spellcheck="false">
+              <button type="submit" class="btn primary">发送</button>
+            </form>
+            <pre id="console-history" class="log">暂无历史（↑ ↓ 可调出之前的命令）</pre>
+            <div class="muted small" style="margin-top:.5rem">常用安全命令：</div>
+            <div id="presets-safe" class="row"></div>
+            <details style="margin-top:.5rem">
+              <summary class="muted small" style="cursor:pointer">高风险命令（重开当天 / 开服 / 暂停）</summary>
+              <div id="presets-danger" class="row" style="margin-top:.4rem"></div>
+            </details>
+          </div>
+        </div>
+
+        <div class="col">
+          <div class="panel">
+            <div class="panel-head">
+              <strong>服务日志</strong>
+              <div id="log-tabs" class="btn-group"></div>
+            </div>
+            <pre id="log-lines" class="log" style="max-height:420px"></pre>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <div><strong>存档自动备份</strong> <span id="backup-count" class="muted small"></span></div>
+              <input id="backup-search" type="search" class="backup-search" placeholder="筛选日期…" autocomplete="off">
+            </div>
+            <div id="backups" class="backup-list"></div>
+            <p class="muted small mt-sm m-0">只读托管 · 点右侧可直接下载存档压缩包到本地（恢复需手动解压，重开今天请用左侧快速 SL）。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+  </div>
+</div>
+
+<div id="wiki-modal-backdrop" class="modal-backdrop" hidden>
+  <div id="wiki-modal" class="modal-dialog" role="dialog" aria-modal="true" aria-label="图鉴详情">
+    <div id="wiki-modal-head" class="modal-head"></div>
+    <div id="wiki-modal-body" class="modal-body"></div>
+  </div>
+</div>
+
+<div id="toasts" class="toasts" aria-live="polite"></div>
+<script src="/static/wiki.js?v=20261225a" defer></script>
+<script src="/static/farm_canvas.js?v=20261225a" defer></script>
+<script src="/static/farm_draft.js?v=20261225a" defer></script>
+<script src="/static/planner.js?v=20261225a" defer></script>
+<script src="/static/app.js?v=20261225a" defer></script>
+</body>
+</html>

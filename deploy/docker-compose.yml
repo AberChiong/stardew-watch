@@ -1,0 +1,25 @@
+services:
+  stardew:
+    image: stardew-watch:latest
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+      target: runtime
+    container_name: ${CONTAINER_NAME:-stardew_server}
+    restart: unless-stopped
+    env_file: ./.env
+    environment:
+      USE_IGPU: "0"
+      AUTO_HOST: "${AUTO_HOST:-1}"
+    volumes:
+      - ./Mods:/content/Stardew Valley/Mods
+      - ./Saves:/root/.config/StardewValley/Saves
+      - ./ErrorLogs:/root/.config/StardewValley/ErrorLogs
+      - ./startup_preferences:/root/.config/StardewValley/startup_preferences
+      - ./data/stardew-mem:/stardew-mem
+      - ./data/backups:/stardew-mem/backups:ro
+    ports:
+      - "24642:24642/udp"
+      - "5800:5800"
+      - "5900:5900"
+      - "8090:8090"

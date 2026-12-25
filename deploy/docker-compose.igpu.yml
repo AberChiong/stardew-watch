@@ -1,0 +1,9 @@
+services:
+  stardew:
+    image: stardew-watch:igpu
+    build:
+      target: igpu
+    devices:
+      - /dev/dri:/dev/dri
+    environment:
+      USE_IGPU: "1"
